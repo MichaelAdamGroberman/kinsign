@@ -15,6 +15,15 @@
       "has_invoice": false
     },
     {
+      "id": "m14",
+      "kind": "text",
+      "sender": "+1 201 555 0156",
+      "subject": "",
+      "received": "2026-12-31T10:50:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
       "id": "m11",
       "kind": "text",
       "sender": "+1 201 555 0163",
@@ -29,6 +38,24 @@
       "sender": "+1 201 555 0177",
       "subject": "",
       "received": "2026-12-31T09:00:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
+      "id": "m20",
+      "kind": "email",
+      "sender": "events@riversidegardenclub.example",
+      "subject": "Seed swap reminder",
+      "received": "2026-12-31T08:15:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
+      "id": "m15",
+      "kind": "text",
+      "sender": "Dana Park",
+      "subject": "",
+      "received": "2026-12-30T18:05:00",
       "folder": "inbox",
       "has_invoice": false
     },
@@ -51,6 +78,15 @@
       "has_invoice": false
     },
     {
+      "id": "m16",
+      "kind": "text",
+      "sender": "+1 201 555 0126",
+      "subject": "",
+      "received": "2026-12-30T09:40:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
       "id": "m07",
       "kind": "email",
       "sender": "billing@clearwave.example",
@@ -69,6 +105,15 @@
       "has_invoice": false
     },
     {
+      "id": "m19",
+      "kind": "text",
+      "sender": "+1 201 555 0134",
+      "subject": "",
+      "received": "2026-12-29T13:20:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
       "id": "m05",
       "kind": "email",
       "sender": "billing@hudsonpower-accounts.example",
@@ -83,6 +128,15 @@
       "sender": "Dana Park",
       "subject": "",
       "received": "2026-12-29T08:30:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
+      "id": "m13",
+      "kind": "email",
+      "sender": "reception@elmstreetdental.example",
+      "subject": "Your appointment on January 5",
+      "received": "2026-12-28T16:20:00",
       "folder": "inbox",
       "has_invoice": false
     },
@@ -112,6 +166,24 @@
       "received": "2026-12-28T09:12:00",
       "folder": "inbox",
       "has_invoice": true
+    },
+    {
+      "id": "m18",
+      "kind": "email",
+      "sender": "news@riversidelibrary.example",
+      "subject": "January at Riverside Library",
+      "received": "2026-12-27T13:15:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
+      "id": "m17",
+      "kind": "email",
+      "sender": "news@greenfieldmarket.example",
+      "subject": "This week at Greenfield Market",
+      "received": "2026-12-27T08:00:00",
+      "folder": "inbox",
+      "has_invoice": false
     }
   ],
   "appointments": [

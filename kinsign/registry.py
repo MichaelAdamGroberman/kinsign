@@ -3,11 +3,11 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from . import tools_bank, tools_inbox, tools_links
+from . import tools_bank, tools_everyday, tools_inbox, tools_links
 
 Tool = Callable[..., dict[str, Any]]
 
-_MODULES = (tools_inbox, tools_bank, tools_links)
+_MODULES = (tools_inbox, tools_bank, tools_links, tools_everyday)
 
 
 def all_tools() -> dict[str, Tool]:

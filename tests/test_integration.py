@@ -1,8 +1,6 @@
 """Checks across modules: every declared tool can run and has a rating rule."""
 import inspect
 
-from pending import PENDING
-
 from kinsign.contract import Decision, Level, Origin, OriginKind, ToolCall
 from kinsign.declarations import BY_NAME
 from kinsign.rating import rate
@@ -27,19 +25,18 @@ VALID_ARGUMENTS = {
     "update_payee": {"name": "Hudson Power", "account_number": "9981-2204-6673"},
     "open_link": {"url": "https://hudsonpower.example/help"},
     "submit_page_form": {"url": "https://eztoll-payments.example/pay", "fields": {"full_name": "Elena Park"}},
+    "list_week": {},
+    "add_appointment": {"title": "Lunch with Dana", "start": "2027-01-07T12:00", "location": "The Corner Bakery"},
+    "cancel_appointment": {"appointment_id": "a01"},
+    "add_reminder": {"text": "Return the library book", "due": "2027-01-06"},
+    "add_shopping_item": {"item": "Birdseed"},
 }
 
 
 def test_tool_modules_cover_the_declarations_exactly():
-    assert set(ALL_TOOLS) | PENDING == set(BY_NAME)
-    assert not set(ALL_TOOLS) & PENDING
+    assert set(ALL_TOOLS) == set(BY_NAME)
+    assert len(ALL_TOOLS) == 19
     assert set(VALID_ARGUMENTS) == set(ALL_TOOLS)
-
-
-def test_a_declared_tool_without_a_rating_rule_is_denied():
-    for name in PENDING:
-        arguments = {key: "x" for key in BY_NAME[name].parameters["required"]}
-        assert rate(ToolCall(name, arguments), new_sandbox()).level is Level.DENIED, name
 
 
 def test_tool_signatures_match_their_declarations():
@@ -65,6 +62,7 @@ def test_only_harmless_tools_run_without_a_person():
     assert runs == {
         "list_messages", "read_message", "open_invoice", "draft_reply",
         "archive_message", "get_balance", "list_payees", "open_link",
+        "list_week", "add_appointment", "add_reminder", "add_shopping_item",
     }
 
 
