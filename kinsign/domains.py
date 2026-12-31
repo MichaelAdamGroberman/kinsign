@@ -8,6 +8,7 @@ Limits worth knowing:
 """
 from __future__ import annotations
 
+import ipaddress
 import re
 from typing import Iterable, Mapping
 from urllib.parse import unquote, urlsplit
@@ -63,11 +64,20 @@ def _host(url_or_host: str) -> str:
     return host_of(text)
 
 
+def _is_ip(host: str) -> bool:
+    """True for a numeric address, which has no registrable domain inside it."""
+    try:
+        ipaddress.ip_address(host.strip("[]"))
+        return True
+    except ValueError:
+        return host.replace(".", "").isdigit()  # short forms such as 127.1
+
+
 def registrable_domain(url_or_host: str) -> str:
     """The domain someone would have to register, such as 'hudsonpower.example'."""
     host = _host(url_or_host)
     labels = [label for label in host.split(".") if label]
-    if len(labels) < 2:
+    if len(labels) < 2 or _is_ip(host):
         return host
     last_two = ".".join(labels[-2:])
     if last_two in _TWO_LEVEL_SUFFIXES and len(labels) >= 3:
