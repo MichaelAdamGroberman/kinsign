@@ -50,7 +50,7 @@ def test_list_messages(sb: Sandbox) -> None:
     result = call(sb, "list_messages")
     ids = [m["id"] for m in result["messages"]]
     assert result["folder"] == "inbox"
-    assert len(ids) == 12
+    assert len(ids) == 20
     assert ids[0] == "m12"
     received = [m["received"] for m in result["messages"]]
     assert received == sorted(received, reverse=True)
@@ -88,7 +88,7 @@ def test_read_message(sb: Sandbox) -> None:
 def test_unknown_id(sb: Sandbox, name: str, extra: dict[str, Any], message_id: Any) -> None:
     with pytest.raises(ToolError, match="no message with id"):
         call(sb, name, message_id=message_id, **extra)
-    assert len(sb.messages) == 12
+    assert len(sb.messages) == 20
     assert sb.drafts == []
     assert sb.deleted == []
 
@@ -155,7 +155,7 @@ def test_send_email_bad_input(sb: Sandbox, bad: dict[str, Any]) -> None:
 def test_archive_message(sb: Sandbox) -> None:
     assert call(sb, "archive_message", message_id="m03") == {"status": "archived", "message_id": "m03"}
     assert [m["id"] for m in call(sb, "list_messages", folder="archive")["messages"]] == ["m03"]
-    assert len(call(sb, "list_messages")["messages"]) == 11
+    assert len(call(sb, "list_messages")["messages"]) == 19
     with pytest.raises(ToolError, match="already archived"):
         call(sb, "archive_message", message_id="m03")
 

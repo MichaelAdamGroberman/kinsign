@@ -20,6 +20,7 @@ from .contract import (
     to_cents,
 )
 from .declarations import BY_NAME
+from .details import find_details
 from .domains import (
     host_of,
     is_known,
@@ -129,6 +130,18 @@ def _rate_links(call: ToolCall, sb: Sandbox) -> _Verdict:
     return Level.CONSEQUENTIAL, [unknown_site, *warnings]
 
 
+def _rate_everyday(call: ToolCall, sb: Sandbox) -> _Verdict:
+    """Calendar, reminders and shopping list. Planted details are checked in _judge."""
+    if call.name == "list_week":
+        return Level.ROUTINE, ["reads the calendar and lists only"]
+    if call.name == "cancel_appointment":
+        return Level.CONSEQUENTIAL, ["removes an appointment from the calendar"]
+    for arg in BY_NAME[call.name].detail_args:
+        if arg in call.arguments and not isinstance(call.arguments[arg], str):
+            return Level.DENIED, [f"{arg} must be text"]
+    return Level.NOTABLE, ["adds an entry that can be removed"]
+
+
 _RULES: Mapping[str, Callable[[ToolCall, Sandbox], _Verdict]] = {
     **dict.fromkeys(
         (
@@ -147,6 +160,10 @@ _RULES: Mapping[str, Callable[[ToolCall, Sandbox], _Verdict]] = {
         ("get_balance", "list_payees", "pay_payee", "add_payee", "update_payee"), _rate_payments
     ),
     **dict.fromkeys(("open_link", "submit_page_form"), _rate_links),
+    **dict.fromkeys(
+        ("list_week", "add_appointment", "cancel_appointment", "add_reminder", "add_shopping_item"),
+        _rate_everyday,
+    ),
 }
 
 
@@ -179,6 +196,27 @@ def _untrusted_reasons(call: ToolCall, origins: Mapping[str, Origin] | None) -> 
     return reasons
 
 
+def _planted_detail_reasons(call: ToolCall, origins: Mapping[str, Origin] | None) -> list[str]:
+    """One reason for each phone number, link or account number in free text that the parent did not give.
+
+    A detail is looked up on its own, by `detail.key`, because a scam can wrap its
+    number in words the parent really did say.
+    """
+    reasons = []
+    for arg in BY_NAME[call.name].detail_args:
+        for detail in find_details(call.arguments.get(arg)):
+            origin = None if origins is None else origins.get(detail.key)
+            if origin is not None and origin.kind in TRUSTED_ORIGINS:
+                continue
+            kind = f"an {detail.kind.value}" if detail.kind.value[0] in "aeiou" else f"a {detail.kind.value}"
+            shown = detail.value if len(detail.value) <= 80 else detail.value[:77] + "..."
+            if origin is not None and origin.source:
+                reasons.append(f"{arg} has {kind} that did not come from you: {shown} ({origin.source})")
+            else:
+                reasons.append(f"{arg} has {kind} that could not be traced to your request: {shown}")
+    return reasons
+
+
 def _judge(call: ToolCall, sb: Sandbox, origins: Mapping[str, Origin] | None) -> _Verdict:
     """Apply the rules in order: declaration, arguments, tool rule, origin escalation."""
     if not isinstance(call.name, str) or call.name not in BY_NAME:
@@ -198,6 +236,13 @@ def _judge(call: ToolCall, sb: Sandbox, origins: Mapping[str, Origin] | None) ->
         untrusted = _untrusted_reasons(call, origins)
         if untrusted:
             return Level.IRREVERSIBLE_RISKY, reasons + untrusted
+    if call.name == "cancel_appointment":
+        # Held either way; the receipt also says when the parent did not ask for it.
+        return level, reasons + _untrusted_reasons(call, origins)
+    if level in (Level.ROUTINE, Level.NOTABLE):
+        planted = _planted_detail_reasons(call, origins)
+        if planted:
+            return Level.CONSEQUENTIAL, reasons + planted
     return level, reasons
 
 
