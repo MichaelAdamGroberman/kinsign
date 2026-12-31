@@ -273,3 +273,15 @@ def test_approvals_together_pay_once_when_the_gate_locks():
     assert results.count(ActionStatus.DONE) == 1 and results.count("conflict") == 19
     assert [r["status"] for r in sessions.store.action_log()] == ["done"]
     assert session.world.runs[-1].view.status.value == "finished"
+
+
+def test_the_server_never_reads_the_gates_private_answers():
+    """SignoffGate.expected_pick and origins_for hold what a browser must not see."""
+    from pathlib import Path
+
+    import kinsign
+
+    for name in ("server.py", "sessions.py", "store.py"):
+        source = (Path(kinsign.__file__).parent / name).read_text()
+        assert "expected_pick" not in source and "origins_for" not in source, name
+        assert "tools_" not in source, name  # only the gate may reach a tool
