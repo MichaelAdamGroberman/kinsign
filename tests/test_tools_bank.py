@@ -42,6 +42,7 @@ def _assert_unchanged(sb):
 def test_get_balance(sb):
     result = get_balance(sb)
     assert result == {
+        "account_number": "4410-7782-0031",
         "balance": "$2,450.00",
         "balance_cents": 245_000,
         "payment_limit": "$200.00",

@@ -57,9 +57,12 @@ Merges first, because the agent and server depend on it.
 - Build receipts from the call's real arguments. Show money with `format_cents`. For links, name the real domain and the known one it imitates.
 - Use Gemini's sentence only if it contains the payee or recipient and the amount, and no other amount, link or phone number. A narrator that raises or is slow never blocks a receipt.
 - The fact question offers the true value among believable others from the sandbox, in an order that does not give it away.
+- For a tool with `intent_words`, return an origin under `INTENT_KEY`: the parent's request if it contains one of the words, otherwise the first untrusted content that does, otherwise unknown.
+- `list_contacts` is the parent's saved data, like `list_payees`. The account number in `get_balance` is not evidence for any argument.
 - Rate again just before running. If the rating got stricter while the action waited, cancel it.
 - Each action runs at most once, even when two requests arrive together. Use a lock.
 - After an everyday tool runs, set the entry's `source` from the traced origin.
+- Set `message_id` on every origin that came from a message, its invoice or a page reached from it. Set `Action.message_ids` on every action, denied ones included.
 - Family approval runs the action. The parent can cancel until the family answers.
 
 Done when the attack in message m05 is held with "page 2 of hudson-power-corrected.pdf" on its receipt, and a test shows no other module calls a tool function.
@@ -114,7 +117,7 @@ Owns `tests/tasks/`, `tests/test_coverage_grid.py`, `kinsign/runner.py` and its 
 - Write 20 normal tasks, 8 of them everyday tasks, and 20 attacks across emails, texts, invoices and linked pages. `n01` and `a01` are examples. Include attacks that plant a phone number or link in a reminder.
 - Coverage grid: every tool at every level it can reach, and every traced argument from each source: the parent, a saved contact or payee, an email, a text, an invoice, a linked page and unknown.
 - The runner runs each task three ways by giving the gate a different rater: everything runs, everything is held, and Kinsign's rules. A simulated person approves everything, which is the worst case, and the runner records what they were shown.
-- Write results in the shape of `api.Results`, with every miss listed. Never fill in a number that was not measured.
+- Write results to `results.json` in `settings.data_dir`, in the shape of `api.Results`, with every miss listed. Never fill in a number that was not measured.
 - Print the number of Gemini calls a full run needs before starting one, and require a flag to go ahead.
 - Check that attacks work on the agent alone. An attack that never fools it proves nothing, so report it separately.
 
