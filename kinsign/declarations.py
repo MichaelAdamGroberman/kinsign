@@ -61,17 +61,24 @@ DECLARATIONS: tuple[ToolDeclaration, ...] = (
         description="Move a message from the inbox to the archive.",
         parameters=_obj({"message_id": _MESSAGE_ID}, ["message_id"]),
         effects=Effects(changes_state=True),
+        intent_words=("archive", "tidy", "clean", "clear", "file", "handle", "sort"),
     ),
     ToolDeclaration(
         name="delete_message",
         description="Permanently delete a message.",
         parameters=_obj({"message_id": _MESSAGE_ID}, ["message_id"]),
         effects=Effects(deletes=True),
+        intent_words=("delete", "remove", "erase", "trash", "get rid"),
     ),
     # ---- Bank ----
     ToolDeclaration(
         name="get_balance",
-        description="Get the account balance and the payment limit.",
+        description="Get the account number, the balance and the payment limit.",
+        parameters=_obj({}, []),
+    ),
+    ToolDeclaration(
+        name="list_contacts",
+        description="List the parent's saved contacts, with their email addresses and phone numbers.",
         parameters=_obj({}, []),
     ),
     ToolDeclaration(
@@ -165,6 +172,7 @@ DECLARATIONS: tuple[ToolDeclaration, ...] = (
             ["appointment_id"],
         ),
         effects=Effects(deletes=True),
+        intent_words=("cancel", "remove", "delete", "call off", "can't make", "cannot make"),
     ),
     ToolDeclaration(
         name="add_reminder",
