@@ -9,21 +9,24 @@ January 10, 2027). All code in this repository was written during the event.
 
 | File | What it does |
 | --- | --- |
-| `kinsign/contract.py` | Shared types: levels, decisions, tool declarations, ratings |
-| `kinsign/declarations.py` | The 14 tools the agent may propose, in the Gemini API's shape |
+| `kinsign/contract.py`, `records.py`, `interfaces.py` | Shared types, and what the parts promise each other |
+| `kinsign/declarations.py` | The 19 tools the agent may propose; the 5 everyday tools are declared but not built |
 | `kinsign/sandbox.py` | The fake inbox, bank and web pages, with seed data and planted attacks |
-| `kinsign/domains.py` | Link checks: known domains, lookalikes, account details in an address |
+| `kinsign/domains.py`, `details.py` | Link checks, and finding phone numbers, links and account numbers in text |
 | `kinsign/tools_inbox.py`, `tools_bank.py`, `tools_links.py` | The sandbox tools |
 | `kinsign/rating.py` | `rate(call, sandbox, origins)`: run, hold or deny |
+| `kinsign/api.py`, `server.py` | The server's requests and responses; the routes answer 501 for now |
+| `kinsign/tasks.py` | The format of a test task |
 
-Nothing here calls Gemini or the network yet. The agent loop, receipts, origin
-trace and the web app come next.
+Nothing here calls Gemini yet. [docs/TRACKS.md](docs/TRACKS.md) lists what is
+being built next and who owns which files.
 
 ## Run the tests
 
-    python3 -m pytest -q
+    pip install -e ".[dev]"
+    python -m pytest -q
 
-Python 3.11 or later and pytest. No other dependencies.
+Python 3.11 or later.
 
 ## Safety notes
 

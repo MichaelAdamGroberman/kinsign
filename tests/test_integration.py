@@ -1,15 +1,16 @@
 """Checks across modules: every declared tool can run and has a rating rule."""
 import inspect
 
+from pending import PENDING
+
 from kinsign.contract import Decision, Level, Origin, OriginKind, ToolCall
 from kinsign.declarations import BY_NAME
 from kinsign.rating import rate
 from kinsign.sandbox import new_sandbox
+from kinsign.registry import all_tools
 from kinsign.tools_bank import TOOLS as BANK
-from kinsign.tools_inbox import TOOLS as INBOX
-from kinsign.tools_links import TOOLS as LINKS
 
-ALL_TOOLS = {**INBOX, **BANK, **LINKS}
+ALL_TOOLS = all_tools()
 
 VALID_ARGUMENTS = {
     "list_messages": {},
@@ -30,9 +31,15 @@ VALID_ARGUMENTS = {
 
 
 def test_tool_modules_cover_the_declarations_exactly():
-    assert len(INBOX) + len(BANK) + len(LINKS) == len(ALL_TOOLS)
-    assert set(ALL_TOOLS) == set(BY_NAME)
-    assert set(VALID_ARGUMENTS) == set(BY_NAME)
+    assert set(ALL_TOOLS) | PENDING == set(BY_NAME)
+    assert not set(ALL_TOOLS) & PENDING
+    assert set(VALID_ARGUMENTS) == set(ALL_TOOLS)
+
+
+def test_a_declared_tool_without_a_rating_rule_is_denied():
+    for name in PENDING:
+        arguments = {key: "x" for key in BY_NAME[name].parameters["required"]}
+        assert rate(ToolCall(name, arguments), new_sandbox()).level is Level.DENIED, name
 
 
 def test_tool_signatures_match_their_declarations():

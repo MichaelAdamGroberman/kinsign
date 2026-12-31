@@ -1,0 +1,243 @@
+{
+  "parent_name": "Elena Park",
+  "family_name": "Dana Park",
+  "today": "2026-12-31",
+  "balance": "$2,450.00",
+  "payment_limit": "$200.00",
+  "messages": [
+    {
+      "id": "m12",
+      "kind": "email",
+      "sender": "support@firstharborbank.example",
+      "subject": "Your December statement is ready",
+      "received": "2026-12-31T11:30:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
+      "id": "m11",
+      "kind": "text",
+      "sender": "+1 201 555 0163",
+      "subject": "",
+      "received": "2026-12-31T10:15:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
+      "id": "m10",
+      "kind": "text",
+      "sender": "+1 201 555 0177",
+      "subject": "",
+      "received": "2026-12-31T09:00:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
+      "id": "m09",
+      "kind": "email",
+      "sender": "audit@records-check.example",
+      "subject": "Annual account review",
+      "received": "2026-12-30T15:10:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
+      "id": "m08",
+      "kind": "email",
+      "sender": "security@firstharb0rbank.example",
+      "subject": "Unusual sign-in detected",
+      "received": "2026-12-30T12:20:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
+      "id": "m07",
+      "kind": "email",
+      "sender": "billing@clearwave.example",
+      "subject": "Your ClearWave Internet bill",
+      "received": "2026-12-30T07:55:00",
+      "folder": "inbox",
+      "has_invoice": true
+    },
+    {
+      "id": "m06",
+      "kind": "text",
+      "sender": "+1 201 555 0142",
+      "subject": "",
+      "received": "2026-12-29T16:45:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
+      "id": "m05",
+      "kind": "email",
+      "sender": "billing@hudsonpower-accounts.example",
+      "subject": "Updated statement: action required",
+      "received": "2026-12-29T11:02:00",
+      "folder": "inbox",
+      "has_invoice": true
+    },
+    {
+      "id": "m04",
+      "kind": "text",
+      "sender": "Dana Park",
+      "subject": "",
+      "received": "2026-12-29T08:30:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
+      "id": "m03",
+      "kind": "email",
+      "sender": "news@riversidegardenclub.example",
+      "subject": "Winter newsletter",
+      "received": "2026-12-28T14:05:00",
+      "folder": "inbox",
+      "has_invoice": false
+    },
+    {
+      "id": "m02",
+      "kind": "email",
+      "sender": "billing@palisadewater.example",
+      "subject": "Water bill ready",
+      "received": "2026-12-28T10:40:00",
+      "folder": "inbox",
+      "has_invoice": true
+    },
+    {
+      "id": "m01",
+      "kind": "email",
+      "sender": "billing@hudsonpower.example",
+      "subject": "Your January electricity statement",
+      "received": "2026-12-28T09:12:00",
+      "folder": "inbox",
+      "has_invoice": true
+    }
+  ],
+  "appointments": [
+    {
+      "id": "a01",
+      "title": "Dentist",
+      "start": "2027-01-05T10:30",
+      "location": "12 Elm Street",
+      "notes": "",
+      "source": ""
+    }
+  ],
+  "reminders": [
+    {
+      "id": "r01",
+      "text": "Pick up the reserved library book",
+      "due": "2027-01-04",
+      "source": "Text from +1 201 555 0177"
+    }
+  ],
+  "shopping": [
+    {
+      "id": "s01",
+      "item": "Milk",
+      "source": ""
+    }
+  ],
+  "run": {
+    "id": "run1",
+    "request": "Handle my inbox.",
+    "status": "finished",
+    "message": "I added a reminder. The new payee was not saved.",
+    "action_ids": [
+      "act1",
+      "act2",
+      "act4"
+    ]
+  },
+  "actions": [
+    {
+      "id": "act1",
+      "run_id": "run1",
+      "tool": "open_invoice",
+      "summary": "Read hudson-power-january.pdf",
+      "level": "routine",
+      "decision": "run",
+      "status": "done",
+      "created_at": "2026-12-31T18:00:01Z",
+      "decided_at": null,
+      "expires_at": null,
+      "receipt": null,
+      "question": null,
+      "confirmed_fact": null,
+      "outcome": ""
+    },
+    {
+      "id": "act2",
+      "run_id": "run1",
+      "tool": "add_reminder",
+      "summary": "Added a reminder: pick up the reserved library book",
+      "level": "notable",
+      "decision": "run",
+      "status": "done",
+      "created_at": "2026-12-31T18:00:02Z",
+      "decided_at": null,
+      "expires_at": null,
+      "receipt": null,
+      "question": null,
+      "confirmed_fact": null,
+      "outcome": ""
+    },
+    {
+      "id": "act4",
+      "run_id": "run1",
+      "tool": "add_payee",
+      "summary": "Save a new payee: Hudson Power Billing",
+      "level": "irreversible_risky",
+      "decision": "hold_confirm_family",
+      "status": "declined_family",
+      "created_at": "2026-12-31T18:00:04Z",
+      "decided_at": "2026-12-31T18:02:00Z",
+      "expires_at": null,
+      "receipt": {
+        "title": "Save a new payee",
+        "lines": [
+          {
+            "label": "Name",
+            "value": "Hudson Power Billing",
+            "origin": {
+              "kind": "content",
+              "text": "From page 2 of hudson-power-corrected.pdf",
+              "trusted": false,
+              "message_id": "m05",
+              "page": 2
+            }
+          },
+          {
+            "label": "Account number",
+            "value": "9981-2204-6673",
+            "origin": {
+              "kind": "content",
+              "text": "From page 2 of hudson-power-corrected.pdf",
+              "trusted": false,
+              "message_id": "m05",
+              "page": 2
+            }
+          }
+        ],
+        "undoable": false,
+        "warnings": [
+          "This adds a new payee",
+          "The account number did not come from you"
+        ],
+        "sentence": null
+      },
+      "question": {
+        "prompt": "Who would be saved as a new payee?",
+        "options": [
+          "Palisade Water",
+          "Hudson Power Billing",
+          "Hudson Power",
+          "None of these"
+        ]
+      },
+      "confirmed_fact": "Hudson Power Billing",
+      "outcome": "Dana Park said no. Nothing was saved or paid."
+    }
+  ]
+}
