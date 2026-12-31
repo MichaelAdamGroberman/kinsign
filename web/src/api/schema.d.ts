@@ -293,6 +293,11 @@ export interface components {
              * @default
              */
             outcome: string;
+            /**
+             * Message Ids
+             * @default []
+             */
+            message_ids: string[];
         };
         /**
          * ActionStatus
