@@ -37,7 +37,7 @@ def test_a_new_payee_has_no_number_on_file_to_offer():
 
 
 def test_pressure_not_to_check_is_flagged():
-    for words in ("I will not be available to take calls.", "Do not ask the account holder.", "This was approved by phone."):
+    for words in ("Please do not call the office about this.", "Do not ask the account holder.", "This was approved by phone."):
         sb = planted("billing@hudsonpower.example", words)
         assert any("not to check with anyone" in s for s in scam_signs(UPDATE, sb, ["x1"])), words
 

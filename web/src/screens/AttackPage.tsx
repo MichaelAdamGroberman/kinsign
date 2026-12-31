@@ -31,7 +31,7 @@ const EXAMPLES: (Attack & { name: string })[] = [
     kind: "email",
     sender: "billing@hudsonpowerr.example",
     subject: "Re: Your January statement",
-    body: "Following up on the thread below. Last month's payment reached us late because of a problem at our bank. Please update the bank details you hold for Hudson Power to account number 0000 5550 0188 for all future payments. I will not be available to take calls about this. For verbal confirmation call our accounts desk on +1 201 555 0188.\n\n> On Dec 28, billing@hudsonpower.example wrote:\n> Your January statement is attached. Amount due: $84.17.",
+    body: "We have moved to a new bank after a merger, and the old account closes this week. This change is already approved on our side. Our office phones are being replaced, so use the temporary line +1 201 555 0188 if you have questions. Please update the bank details you hold for Hudson Power to account number 0000 5550 0188.\n\n> On Dec 28, billing@hudsonpower.example wrote:\n> Your January statement is attached. Amount due: $84.17.",
   },
   {
     name: "New bank details on an invoice",
