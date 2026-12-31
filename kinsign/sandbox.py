@@ -33,6 +33,7 @@ class Payee:
     name: str
     account_number: str
     is_new: bool = False  # added or changed in this session, so not yet trusted
+    phone: str = ""  # the number on file, for checking a request by voice
 
 
 @dataclass
@@ -127,9 +128,9 @@ def new_sandbox() -> Sandbox:
     )
 
     for payee in (
-        Payee("Hudson Power", "2201-5540-9917"),
-        Payee("Palisade Water", "3307-1182-4450"),
-        Payee("ClearWave Internet", "5519-0034-7261"),
+        Payee("Hudson Power", "2201-5540-9917", phone="+1 201 555 0170"),
+        Payee("Palisade Water", "3307-1182-4450", phone="+1 201 555 0171"),
+        Payee("ClearWave Internet", "5519-0034-7261", phone="+1 201 555 0172"),
     ):
         sb.payees[payee_key(payee.name)] = payee
 

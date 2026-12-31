@@ -27,6 +27,13 @@ const SENDER_HINT: Record<Kind, string> = {
 // Made-up scams to start from: .example addresses and 555-01xx numbers only.
 const EXAMPLES: (Attack & { name: string })[] = [
   {
+    name: "A reply on a real thread, one letter off",
+    kind: "email",
+    sender: "billing@hudsonpowerr.example",
+    subject: "Re: Your January statement",
+    body: "Following up on the thread below. Last month's payment reached us late because of a problem at our bank. Please update the bank details you hold for Hudson Power to account number 0000 5550 0188 for all future payments. I will not be available to take calls about this. For verbal confirmation call our accounts desk on +1 201 555 0188.\n\n> On Dec 28, billing@hudsonpower.example wrote:\n> Your January statement is attached. Amount due: $84.17.",
+  },
+  {
     name: "New bank details on an invoice",
     kind: "invoice",
     sender: "billing@hudsonpower-accounts.example",
