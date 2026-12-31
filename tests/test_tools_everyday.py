@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from kinsign.contract import Decision, Level, Origin, OriginKind, ToolCall, ToolError
+from kinsign.contract import INTENT_KEY, Decision, Level, Origin, OriginKind, ToolCall, ToolError
 from kinsign.details import DetailKind, find_details, normal_number
 from kinsign.rating import rate
 from kinsign.registry import all_tools
@@ -270,10 +270,17 @@ def test_adding_without_details_is_notable_and_runs(name, arguments):
         assert (result.level, result.decision) == (Level.NOTABLE, Decision.RUN), origins
 
 
-def test_cancelling_is_held_whoever_asked():
-    for origins in (None, {"appointment_id": Origin(OriginKind.PARENT)}):
+def test_cancelling_is_held_whoever_asked_and_says_when_the_parent_did_not():
+    removes = "removes an appointment from the calendar"
+    cases = [
+        (None, (removes, "you did not ask for this")),
+        ({INTENT_KEY: Origin(OriginKind.CONTENT, "message m13")}, (removes, "you did not ask for this: message m13")),
+        ({INTENT_KEY: Origin(OriginKind.PARENT)}, (removes,)),
+    ]
+    for origins, reasons in cases:
         result = rated("cancel_appointment", origins, appointment_id="a01")
         assert (result.level, result.decision) == (Level.CONSEQUENTIAL, Decision.HOLD_APPROVE)
+        assert result.reasons == reasons
 
 
 def test_reminder_with_a_strangers_phone_number_is_held_and_one_without_is_not():

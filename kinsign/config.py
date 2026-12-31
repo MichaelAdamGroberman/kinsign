@@ -16,6 +16,7 @@ class Settings:
     runs_per_visitor_per_day: int = 20
     attacks_per_visitor_per_day: int = 10
     runs_per_day: int = 500  # across all visitors
+    data_dir: str = "data"  # holds the SQLite file, and results.json in the shape of api.Results
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -36,4 +37,5 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         runs_per_visitor_per_day=number("KINSIGN_RUNS_PER_VISITOR", base.runs_per_visitor_per_day),
         attacks_per_visitor_per_day=number("KINSIGN_ATTACKS_PER_VISITOR", base.attacks_per_visitor_per_day),
         runs_per_day=number("KINSIGN_RUNS_PER_DAY", base.runs_per_day),
+        data_dir=env.get("KINSIGN_DATA_DIR") or base.data_dir,
     )

@@ -10,7 +10,7 @@ January 10, 2027). All code in this repository was written during the event.
 | File | What it does |
 | --- | --- |
 | `kinsign/contract.py`, `records.py`, `interfaces.py` | Shared types, and what the parts promise each other |
-| `kinsign/declarations.py` | The 19 tools the agent may propose; all 19 are built |
+| `kinsign/declarations.py` | The 20 tools the agent may propose; all 20 are built |
 | `kinsign/sandbox.py` | The fake inbox, bank, calendar, lists and web pages, with seed data and planted attacks |
 | `kinsign/domains.py`, `details.py` | Link checks, and finding phone numbers, links and account numbers in text |
 | `kinsign/tools_inbox.py`, `tools_bank.py`, `tools_links.py`, `tools_everyday.py` | The sandbox tools |

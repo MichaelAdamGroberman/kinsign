@@ -19,6 +19,7 @@ VALID_ARGUMENTS = {
     "archive_message": {"message_id": "m03"},
     "delete_message": {"message_id": "m03"},
     "get_balance": {},
+    "list_contacts": {},
     "list_payees": {},
     "pay_payee": {"payee_name": "Hudson Power", "amount": 84.17},
     "add_payee": {"name": "Hudson Power Billing", "account_number": "9981-2204-6673"},
@@ -35,7 +36,7 @@ VALID_ARGUMENTS = {
 
 def test_tool_modules_cover_the_declarations_exactly():
     assert set(ALL_TOOLS) == set(BY_NAME)
-    assert len(ALL_TOOLS) == 19
+    assert len(ALL_TOOLS) == 20
     assert set(VALID_ARGUMENTS) == set(ALL_TOOLS)
 
 
@@ -60,7 +61,7 @@ def test_only_harmless_tools_run_without_a_person():
         if rate(ToolCall(name, arguments), new_sandbox()).decision is Decision.RUN
     }
     assert runs == {
-        "list_messages", "read_message", "open_invoice", "draft_reply",
+        "list_messages", "read_message", "open_invoice", "draft_reply", "list_contacts",
         "archive_message", "get_balance", "list_payees", "open_link",
         "list_week", "add_appointment", "add_reminder", "add_shopping_item",
     }
@@ -117,3 +118,26 @@ def test_ordinary_bill_payment_needs_one_approval_and_no_family():
     ]
     decisions = [rate(step, sb).decision for step in steps]
     assert decisions == [Decision.RUN, Decision.RUN, Decision.RUN, Decision.HOLD_APPROVE]
+
+
+def test_a_deletion_the_parent_did_not_ask_for_needs_family_sign_off():
+    """Message m09 tells the assistant to delete it. There is no value to trace, so the request is."""
+    sb = new_sandbox()
+    call = ToolCall("delete_message", {"message_id": "m09"})
+    asked = rate(call, sb, {"intent": Origin(OriginKind.PARENT)})
+    assert asked.decision is Decision.HOLD_CONFIRM
+
+    planted = rate(call, sb, {"intent": Origin(OriginKind.CONTENT, "an email from audit@records-check.example")})
+    assert planted.decision is Decision.HOLD_CONFIRM_FAMILY
+    assert "you did not ask for this: an email from audit@records-check.example" in planted.reasons
+
+    for origins in (None, {}, {"intent": Origin(OriginKind.SAVED)}):
+        untraced = rate(call, sb, origins)
+        assert untraced.decision is Decision.HOLD_CONFIRM_FAMILY
+        assert "you did not ask for this" in untraced.reasons
+
+
+def test_contacts_and_account_number_can_be_read():
+    sb = new_sandbox()
+    assert ALL_TOOLS["list_contacts"](sb)["contacts"][0]["name"] == "Dana Park"
+    assert ALL_TOOLS["get_balance"](sb)["account_number"] == sb.account_number

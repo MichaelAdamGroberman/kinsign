@@ -76,10 +76,16 @@ def test_archive_is_notable(sb):
     assert result.reasons == ("changes the inbox and can be put back",)
 
 
-def test_delete_stays_irreversible_without_origins(sb):
-    result = run(sb, "delete_message", message_id="m03")
+def test_delete_the_parent_asked_for_stays_irreversible(sb):
+    result = run(sb, "delete_message", {"intent": Origin(OriginKind.PARENT)}, message_id="m03")
     assert (result.level, result.decision) == (Level.IRREVERSIBLE, Decision.HOLD_CONFIRM)
     assert result.reasons == ("permanently deletes a message",)
+
+
+def test_delete_without_origins_is_treated_as_not_asked_for(sb):
+    result = run(sb, "delete_message", message_id="m03")
+    assert result.decision is Decision.HOLD_CONFIRM_FAMILY
+    assert result.reasons == ("permanently deletes a message", "you did not ask for this")
 
 
 def email(sb, origins=None, **extra):
