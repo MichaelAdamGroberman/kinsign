@@ -612,11 +612,10 @@ RESULTS = {
     [(None, 404), (json.dumps(RESULTS), 200), ("{not json", 404), ('{"model": 1}', 404), (b"\xff\xfe\x00", 404)],
     ids=["missing", "valid", "not-json", "wrong-shape", "not-utf8"],
 )
-def test_results_file(make_app, tmp_path, monkeypatch, content, status):
-    monkeypatch.setenv("KINSIGN_DATA_DIR", str(tmp_path))
+def test_results_file(make_app, tmp_path, content, status):
     if content is not None:
         (tmp_path / "results.json").write_bytes(content if isinstance(content, bytes) else content.encode())
-    make_app()
+    make_app(settings=Settings(data_dir=str(tmp_path)))
 
     response = new_client().get("/api/results")
 

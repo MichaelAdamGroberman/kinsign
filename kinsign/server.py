@@ -18,7 +18,7 @@ from . import api
 from .config import load_settings
 from .records import Action, RunView
 from .sessions import (
-    ATTACK_REQUEST, IDLE_SECONDS, Conflict, LimitReached, NotFound, Session, Sessions, data_dir, default_wiring,
+    ATTACK_REQUEST, IDLE_SECONDS, Conflict, LimitReached, NotFound, Session, Sessions, default_wiring,
 )
 from .store import Store
 
@@ -56,7 +56,7 @@ def _sessions() -> Sessions:
     sessions = getattr(app.state, "sessions", None)
     if sessions is None:
         settings = load_settings()
-        store = Store(Path(data_dir(settings)) / "kinsign.sqlite")
+        store = Store(Path(settings.data_dir) / "kinsign.sqlite")
         sessions = Sessions(default_wiring(settings), store, settings)
         install(sessions)
     return sessions
@@ -220,7 +220,7 @@ def get_tally() -> api.Tally:
 @app.get("/api/results", operation_id="getResults", responses={404: _ERRORS[404]})
 def get_results() -> api.Results:
     # The measured results, once a full run has written them. Never a placeholder.
-    path = Path(data_dir(_sessions().settings)) / "results.json"
+    path = Path(_sessions().settings.data_dir) / "results.json"
     try:
         return api.Results.model_validate(json.loads(path.read_text()))
     except (OSError, ValueError, ValidationError):
