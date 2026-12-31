@@ -17,6 +17,7 @@ NAMES = {
     "read_message",
     "open_invoice",
     "draft_reply",
+    "list_contacts",
     "send_email",
     "archive_message",
     "delete_message",

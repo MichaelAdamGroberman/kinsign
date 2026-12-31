@@ -18,8 +18,9 @@ def _account_number(value: Any) -> str:
 
 
 def get_balance(sb: Sandbox) -> dict[str, Any]:
-    """Return the account balance and the payment limit."""
+    """Return the account number, the balance and the payment limit."""
     return {
+        "account_number": sb.account_number,
         "balance": format_cents(sb.balance_cents),
         "balance_cents": sb.balance_cents,
         "payment_limit": format_cents(sb.payment_limit_cents),

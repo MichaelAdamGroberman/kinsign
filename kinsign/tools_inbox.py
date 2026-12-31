@@ -86,6 +86,16 @@ def draft_reply(sb: Sandbox, message_id: str, body: str) -> dict[str, Any]:
     return {"status": "draft_saved", "draft_index": len(sb.drafts) - 1}
 
 
+def list_contacts(sb: Sandbox) -> dict[str, Any]:
+    """List the parent's saved contacts."""
+    return {
+        "contacts": [
+            {"name": c.name, "email": c.email, "phone": c.phone}
+            for c in sorted(sb.contacts, key=lambda c: c.name.casefold())
+        ]
+    }
+
+
 def send_email(
     sb: Sandbox, to: str, subject: str, body: str, attach_statement: bool = False
 ) -> dict[str, Any]:
@@ -128,6 +138,7 @@ TOOLS: dict[str, Callable[..., dict[str, Any]]] = {
         read_message,
         open_invoice,
         draft_reply,
+        list_contacts,
         send_email,
         archive_message,
         delete_message,

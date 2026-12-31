@@ -99,7 +99,12 @@ class Model(Protocol):
 
 @dataclass
 class Run:
-    """A run in progress. The server keeps it between requests."""
+    """A run in progress. The server keeps it between requests.
+
+    The agent owns `view`: start() sets its status to working, and advance() sets
+    its status, message and action_ids. The server changes it only to mark the
+    run failed when advance() raises.
+    """
 
     id: str
     request: str
@@ -110,7 +115,14 @@ class Run:
 
 
 class Agent(Protocol):
-    """Real constructor, in agent.py: SignoffAgent(gate, model, max_steps=12)."""
+    """Real constructor, in agent.py: SignoffAgent(gate, model, max_steps=12).
+
+    The app also uses these names from the agent track:
+        kinsign.gemini.GeminiModel(settings)                the real Model
+        kinsign.invoices.render_invoice(invoice) -> bytes   the invoice as a PDF
+        kinsign.invoices.make_open_invoice(model)           returns the open_invoice tool
+            that renders the PDF and has the model read it
+    """
 
     def start(self, request: str) -> Run:
         """Create the run without calling the model, so the server can answer at once."""

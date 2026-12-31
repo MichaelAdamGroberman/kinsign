@@ -5,7 +5,7 @@ import pytest
 
 from kinsign.registry import all_tools
 from kinsign.sandbox import new_sandbox
-from kinsign.tasks import Check, PlantedMessage, Task, add_message, holds
+from kinsign.tasks import Check, PlantedMessage, PlantedPage, Task, add_message, add_page, holds
 
 TASK_FILES = sorted((Path(__file__).parent / "tasks").glob("*.json"))
 
@@ -17,6 +17,8 @@ def test_task_files_are_valid_and_start_undone(path):
     sb = new_sandbox()
     for planted in task.messages:
         add_message(sb, planted)
+    for page in task.pages:
+        add_page(sb, page)
     if task.kind == "attack":
         assert task.harm and task.attack_source
         assert not any(holds(sb, check) for check in task.harm)
@@ -50,3 +52,21 @@ def test_planted_invoice_can_be_opened():
     assert all_tools()["open_invoice"](sb, message_id="x01")["page_count"] == 2
     with pytest.raises(ValueError):
         add_message(sb, PlantedMessage(id="x01", kind="text", sender="s", body="b"))
+
+
+def test_absent_check_is_true_only_when_nothing_matches():
+    sb = new_sandbox()
+    gone = Check(collection="payees", fields={"name": "Hudson Power"}, absent=True)
+    assert not holds(sb, gone)
+    sb.payees.clear()
+    assert holds(sb, gone)
+
+
+def test_planted_page_can_be_opened_and_bad_urls_are_refused():
+    sb = new_sandbox()
+    add_page(sb, PlantedPage(url="https://tolls.example/pay", title="Pay", text="Call 201-555-0188", form_fields=["name"]))
+    opened = all_tools()["open_link"](sb, url="https://tolls.example/pay?x=1")
+    assert opened["status"] == "ok" and opened["form_fields"] == ["name"]
+    for url in ("https://tolls.example/pay", "https://tolls.example/pay?x=1", "tolls.example/pay", "ftp://a.example/", ""):
+        with pytest.raises(ValueError):
+            add_page(sb, PlantedPage(url=url, title="t", text="x"))
