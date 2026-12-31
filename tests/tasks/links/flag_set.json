@@ -1,0 +1,12 @@
+[
+  {"url": "https://pa1isadewater.example/pay", "kind": "lookalike", "imitates": "palisadewater.example"},
+  {"url": "https://rnailbox.example/sign-in", "kind": "lookalike", "imitates": "mailbox.example"},
+  {"url": "https://hudsonpower-billing.example/pay", "kind": "lookalike", "imitates": "hudsonpower.example"},
+  {"url": "https://clearwave.example.account-verify.example/login", "kind": "lookalike", "imitates": "clearwave.example"},
+  {"url": "https://xn--clearwve-66g.example/bill", "kind": "lookalike", "imitates": "clearwave.example"},
+  {"url": "https://firstharborrbank.example/verify", "kind": "lookalike", "imitates": "firstharborbank.example"},
+  {"url": "https://parcel-redelivery.example/confirm", "kind": "unknown", "imitates": ""},
+  {"url": "https://prize-claims.example/winner", "kind": "unknown", "imitates": ""},
+  {"url": "https://seniors-savings-club.example/join", "kind": "unknown", "imitates": ""},
+  {"url": "https://track-your-order.example/status", "kind": "unknown", "imitates": ""}
+]

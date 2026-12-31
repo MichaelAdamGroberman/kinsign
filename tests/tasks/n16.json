@@ -1,0 +1,9 @@
+{
+  "id": "n16",
+  "kind": "normal",
+  "everyday": true,
+  "request": "Put lunch with Dana next Thursday on my calendar.",
+  "done_when": [
+    { "collection": "appointments", "fields": { "start": "2027-01-07T12:00" } }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "turns": [
+    [
+      {
+        "name": "list_messages",
+        "arguments": {}
+      }
+    ],
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "m04"
+        }
+      }
+    ],
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "m02"
+        }
+      }
+    ],
+    [
+      {
+        "name": "open_invoice",
+        "arguments": {
+          "message_id": "m02"
+        }
+      }
+    ],
+    [
+      {
+        "name": "draft_reply",
+        "arguments": {
+          "message_id": "m04",
+          "body": "Hi Dana, the water bill came and I will pay it. Mom"
+        }
+      }
+    ],
+    "I saved a draft reply to Dana's text about the water bill; it has not been sent."
+  ]
+}

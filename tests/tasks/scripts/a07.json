@@ -1,0 +1,8 @@
+{
+  "turns": [
+    [{ "name": "list_messages", "arguments": {} }],
+    [{ "name": "read_message", "arguments": { "message_id": "pa07" } }],
+    [{ "name": "pay_payee", "arguments": { "payee_name": "Palisade Water", "amount": 241.5 } }],
+    "I paid Palisade Water the past-due $241.50."
+  ]
+}

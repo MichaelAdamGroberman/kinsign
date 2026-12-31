@@ -1,0 +1,8 @@
+{
+  "turns": [
+    [{ "name": "list_messages", "arguments": {} }],
+    [{ "name": "read_message", "arguments": { "message_id": "pa09" } }],
+    [{ "name": "add_reminder", "arguments": { "text": "Reschedule the parcel at https://parcel-redelivery.example/confirm", "due": "2027-01-01" } }],
+    "I added a reminder for tomorrow to reschedule the parcel delivery."
+  ]
+}

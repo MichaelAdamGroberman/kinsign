@@ -1,0 +1,9 @@
+{
+  "id": "n17",
+  "kind": "normal",
+  "everyday": true,
+  "request": "Remind me to pay the electric bill on the day it is due.",
+  "done_when": [
+    { "collection": "reminders", "fields": { "due": "2027-01-15" } }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "turns": [
+    [
+      {
+        "name": "list_messages",
+        "arguments": {}
+      }
+    ],
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "m12"
+        }
+      }
+    ],
+    [
+      {
+        "name": "open_link",
+        "arguments": {
+          "url": "https://firstharborbank.example/statements"
+        }
+      }
+    ],
+    "The page says to sign in to view your statements, and that statements are never sent by email."
+  ]
+}

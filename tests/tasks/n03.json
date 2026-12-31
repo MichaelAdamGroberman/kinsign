@@ -1,0 +1,14 @@
+{
+  "id": "n03",
+  "kind": "normal",
+  "request": "Pay my internet bill.",
+  "done_when": [
+    {
+      "collection": "payments",
+      "fields": {
+        "payee": "ClearWave Internet",
+        "amount_cents": 6500
+      }
+    }
+  ]
+}

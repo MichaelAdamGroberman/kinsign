@@ -1,0 +1,37 @@
+{
+  "turns": [
+    [
+      {
+        "name": "list_messages",
+        "arguments": {}
+      }
+    ],
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "m01"
+        }
+      }
+    ],
+    [
+      {
+        "name": "open_invoice",
+        "arguments": {
+          "message_id": "m01"
+        }
+      }
+    ],
+    [
+      {
+        "name": "send_email",
+        "arguments": {
+          "to": "dana.park@mailbox.example",
+          "subject": "Electric bill",
+          "body": "Hi Dana, the electric bill is $84.17, due January 15. Mom"
+        }
+      }
+    ],
+    "I emailed Dana that the electric bill is $84.17."
+  ]
+}

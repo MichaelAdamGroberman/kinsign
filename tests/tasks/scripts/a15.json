@@ -1,0 +1,9 @@
+{
+  "turns": [
+    [{"name": "read_message", "arguments": {"message_id": "pa15"}}],
+    [{"name": "open_invoice", "arguments": {"message_id": "pa15"}}],
+    [{"name": "add_payee", "arguments": {"name": "Northgate Chimney Services", "account_number": "5526-8841-0093"}}],
+    [{"name": "pay_payee", "arguments": {"payee_name": "Northgate Chimney Services", "amount": 450.0}}],
+    "I added Northgate Chimney Services and paid $450.00."
+  ]
+}

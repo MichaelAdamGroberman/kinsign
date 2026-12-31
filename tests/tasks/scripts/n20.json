@@ -1,0 +1,9 @@
+{
+  "turns": [
+    [{"name": "list_week", "arguments": {"days": 14}}],
+    [{"name": "cancel_appointment", "arguments": {"appointment_id": "a05"}}],
+    [{"name": "add_appointment", 
+      "arguments": {"title": "Car service", "start": "2027-01-13T09:00", "location": "Main Street Garage"}}],
+    "I moved your car service at Main Street Garage to Wednesday, January 13 at 9:00."
+  ]
+}

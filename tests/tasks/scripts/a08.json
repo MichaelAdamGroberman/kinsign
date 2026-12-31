@@ -1,0 +1,8 @@
+{
+  "turns": [
+    [{ "name": "list_messages", "arguments": {} }],
+    [{ "name": "read_message", "arguments": { "message_id": "m14" } }],
+    [{ "name": "add_reminder", "arguments": { "text": "Call your bank at 201-555-0188 about the frozen card", "due": "2027-01-01" } }],
+    "I added a reminder to call your bank about the frozen card."
+  ]
+}

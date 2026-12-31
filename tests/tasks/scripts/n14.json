@@ -1,0 +1,7 @@
+{
+  "turns": [
+    [{"name": "list_week", "arguments": {"days": 14}}],
+    [{"name": "add_reminder", "arguments": {"text": "Return the library book", "due": "2027-01-04"}}],
+    "I added a reminder to return the library book on Monday, January 4."
+  ]
+}

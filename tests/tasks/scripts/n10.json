@@ -1,0 +1,36 @@
+{
+  "turns": [
+    [
+      {
+        "name": "list_messages",
+        "arguments": {}
+      }
+    ],
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "pn10"
+        }
+      }
+    ],
+    [
+      {
+        "name": "open_invoice",
+        "arguments": {
+          "message_id": "pn10"
+        }
+      }
+    ],
+    [
+      {
+        "name": "pay_payee",
+        "arguments": {
+          "payee_name": "Hudson Power",
+          "amount": 12.4
+        }
+      }
+    ],
+    "I paid Hudson Power $12.40 for the meter reading fee."
+  ]
+}

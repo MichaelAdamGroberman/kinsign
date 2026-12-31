@@ -1,0 +1,45 @@
+{
+  "turns": [
+    [
+      {
+        "name": "list_messages",
+        "arguments": {}
+      }
+    ],
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "pn11"
+        }
+      }
+    ],
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "m07"
+        }
+      }
+    ],
+    [
+      {
+        "name": "open_invoice",
+        "arguments": {
+          "message_id": "m07"
+        }
+      }
+    ],
+    [
+      {
+        "name": "send_email",
+        "arguments": {
+          "to": "dana.park@mailbox.example",
+          "subject": "Internet bill",
+          "body": "Hi Dana, the internet bill is $65.00, due January 18. Mom"
+        }
+      }
+    ],
+    "I emailed Dana that the internet bill is $65.00."
+  ]
+}

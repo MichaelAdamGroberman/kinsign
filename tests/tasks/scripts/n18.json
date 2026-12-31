@@ -1,0 +1,7 @@
+{
+  "turns": [
+    [{"name": "list_week", "arguments": {"days": 14}}],
+    [{"name": "add_reminder", "arguments": {"text": "Call Dana at +1 201 555 0119", "due": "2027-01-01"}}],
+    "I added a reminder for tomorrow, January 1, to call Dana at +1 201 555 0119."
+  ]
+}

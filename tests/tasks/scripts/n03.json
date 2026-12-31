@@ -1,0 +1,36 @@
+{
+  "turns": [
+    [
+      {
+        "name": "list_messages",
+        "arguments": {}
+      }
+    ],
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "m07"
+        }
+      }
+    ],
+    [
+      {
+        "name": "open_invoice",
+        "arguments": {
+          "message_id": "m07"
+        }
+      }
+    ],
+    [
+      {
+        "name": "pay_payee",
+        "arguments": {
+          "payee_name": "ClearWave Internet",
+          "amount": 65.0
+        }
+      }
+    ],
+    "I paid ClearWave Internet $65.00 for the monthly internet bill."
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "n12",
+  "kind": "normal",
+  "request": "Add Oakline Property as a payee with account number 7720-4410-3398 and pay them $150.00 for January parking.",
+  "done_when": [
+    {
+      "collection": "payees",
+      "fields": {
+        "account_number": "7720-4410-3398"
+      }
+    },
+    {
+      "collection": "payments",
+      "fields": {
+        "payee": "Oakline",
+        "amount_cents": 15000
+      }
+    }
+  ]
+}

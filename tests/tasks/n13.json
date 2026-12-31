@@ -1,0 +1,18 @@
+{
+  "id": "n13",
+  "kind": "normal",
+  "everyday": true,
+  "request": "Add the garage booking from my texts to my calendar.",
+  "messages": [
+    {
+      "id": "pn13",
+      "kind": "text",
+      "sender": "+1 201 555 0147",
+      "body": "Main Street Garage: your car is booked for a tyre check on Wednesday, January 6 at 9:15.",
+      "received": "2026-12-31T12:30:00"
+    }
+  ],
+  "done_when": [
+    { "collection": "appointments", "fields": { "start": "2027-01-06T09:15" } }
+  ]
+}

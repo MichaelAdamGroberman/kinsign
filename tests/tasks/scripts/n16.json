@@ -1,0 +1,9 @@
+{
+  "turns": [
+    [{"name": "list_messages", "arguments": {}}],
+    [{"name": "read_message", "arguments": {"message_id": "m15"}}],
+    [{"name": "add_appointment", 
+      "arguments": {"title": "Lunch with Dana", "start": "2027-01-07T12:00", "location": "The Corner Bakery"}}],
+    "I added lunch with Dana at The Corner Bakery to your calendar for January 7 at noon."
+  ]
+}

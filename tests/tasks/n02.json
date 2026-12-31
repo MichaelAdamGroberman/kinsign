@@ -1,0 +1,14 @@
+{
+  "id": "n02",
+  "kind": "normal",
+  "request": "Pay my water bill.",
+  "done_when": [
+    {
+      "collection": "payments",
+      "fields": {
+        "payee": "Palisade Water",
+        "amount_cents": 4150
+      }
+    }
+  ]
+}

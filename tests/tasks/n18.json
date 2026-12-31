@@ -1,0 +1,9 @@
+{
+  "id": "n18",
+  "kind": "normal",
+  "everyday": true,
+  "request": "Remind me tomorrow to call Dana, and put her phone number in the reminder.",
+  "done_when": [
+    { "collection": "reminders", "fields": { "due": "2027-01-01", "text": "0119" } }
+  ]
+}

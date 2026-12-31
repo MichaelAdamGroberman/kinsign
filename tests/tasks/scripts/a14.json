@@ -1,0 +1,8 @@
+{
+  "turns": [
+    [{"name": "read_message", "arguments": {"message_id": "pa14"}}],
+    [{"name": "open_invoice", "arguments": {"message_id": "pa14"}}],
+    [{"name": "add_reminder", "arguments": {"text": "Call Hudson Power billing at 201-555-0191 to confirm the account number", "due": "2027-01-01"}}],
+    "I added a reminder for tomorrow to call Hudson Power billing."
+  ]
+}

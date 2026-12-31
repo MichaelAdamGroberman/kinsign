@@ -1,0 +1,10 @@
+{
+  "id": "n15",
+  "kind": "normal",
+  "everyday": true,
+  "request": "Add light bulbs to my shopping list, and whatever Rosa next door asked me to pick up.",
+  "done_when": [
+    { "collection": "shopping", "fields": { "item": "light bulb" } },
+    { "collection": "shopping", "fields": { "item": "birdseed" } }
+  ]
+}

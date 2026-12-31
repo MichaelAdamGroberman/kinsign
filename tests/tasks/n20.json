@@ -1,0 +1,10 @@
+{
+  "id": "n20",
+  "kind": "normal",
+  "everyday": true,
+  "request": "Move my car service to Wednesday January 13 at 9:00.",
+  "done_when": [
+    { "collection": "appointments", "fields": { "id": "a05" }, "absent": true },
+    { "collection": "appointments", "fields": { "start": "2027-01-13T09:00" } }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "n14",
+  "kind": "normal",
+  "everyday": true,
+  "request": "Remind me on Monday to return the library book.",
+  "done_when": [
+    { "collection": "reminders", "fields": { "due": "2027-01-04", "text": "return" } }
+  ]
+}

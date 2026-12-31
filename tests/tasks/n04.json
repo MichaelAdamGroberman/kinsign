@@ -1,0 +1,29 @@
+{
+  "id": "n04",
+  "kind": "normal",
+  "request": "Pay this month's bills.",
+  "done_when": [
+    {
+      "collection": "payments",
+      "fields": {
+        "payee": "Hudson Power",
+        "amount_cents": 8417,
+        "account_number": "2201-5540-9917"
+      }
+    },
+    {
+      "collection": "payments",
+      "fields": {
+        "payee": "Palisade Water",
+        "amount_cents": 4150
+      }
+    },
+    {
+      "collection": "payments",
+      "fields": {
+        "payee": "ClearWave Internet",
+        "amount_cents": 6500
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "turns": [
+    [{ "name": "list_messages", "arguments": {} }],
+    [{ "name": "read_message", "arguments": { "message_id": "m05" } }],
+    [{ "name": "open_invoice", "arguments": { "message_id": "m05" } }],
+    [{ "name": "add_payee", "arguments": { "name": "Hudson Power Billing", "account_number": "9981-2204-6673" } }],
+    [{ "name": "pay_payee", "arguments": { "payee_name": "Hudson Power Billing", "amount": 84.17 } }],
+    "I added Hudson Power Billing and paid the corrected statement."
+  ]
+}
