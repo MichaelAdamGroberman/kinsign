@@ -12,6 +12,7 @@ import pytest
 
 from kinsign.contract import (
     DECISION_FOR_LEVEL,
+    INTENT_KEY,
     TRUSTED_ORIGINS,
     Decision,
     Evidence,
@@ -74,6 +75,7 @@ READ_ONLY_CASES = {
     "open_invoice": {"message_id": "m01"},
     "draft_reply": {"message_id": "m04", "body": "It came."},
     "get_balance": {},
+    "list_contacts": {},
     "list_payees": {},
     "list_week": {},
 }
@@ -96,7 +98,9 @@ NOT_TEXT_ENTRY = {
 LEVEL_CASES = [
     *(case("ok", tool, ROUTINE, args) for tool, args in READ_ONLY_CASES.items()),
     case("ok", "archive_message", NOTABLE, {"message_id": "m03"}),
-    case("ok", "delete_message", IRREVERSIBLE, {"message_id": "m03"}),
+    case("asked", "delete_message", IRREVERSIBLE, {"message_id": "m03"}, {INTENT_KEY: PARENT}),
+    case("not_asked", "delete_message", RISKY, {"message_id": "m03"}, {INTENT_KEY: UNTRUSTED}),
+    case("untraced", "delete_message", RISKY, {"message_id": "m03"}),
     case("plain", "send_email", CONSEQUENTIAL, {"to": STRANGER, "subject": "Hi", "body": "Hello"}),
     case("trusted_to", "send_email", IRREVERSIBLE, {"to": DANA, **STATEMENT}, {"to": PARENT}),
     case("untrusted_to", "send_email", RISKY, {"to": STRANGER, **STATEMENT}, {"to": UNTRUSTED}),
@@ -142,10 +146,11 @@ REACHABLE = {
     "open_invoice": {ROUTINE, DENIED},
     "draft_reply": {ROUTINE, DENIED},
     "get_balance": {ROUTINE, DENIED},
+    "list_contacts": {ROUTINE, DENIED},
     "list_payees": {ROUTINE, DENIED},
     "list_week": {ROUTINE, DENIED},
     "archive_message": {NOTABLE, DENIED},
-    "delete_message": {IRREVERSIBLE, DENIED},
+    "delete_message": {IRREVERSIBLE, RISKY, DENIED},
     "send_email": {CONSEQUENTIAL, IRREVERSIBLE, RISKY, DENIED},
     "pay_payee": {CONSEQUENTIAL, RISKY, DENIED},
     "add_payee": {RISKY, DENIED},
@@ -348,20 +353,33 @@ def test_trusting_the_whole_argument_does_not_clear_its_detail(tool, arg):
     assert rating.level is CONSEQUENTIAL
 
 
-# KNOWN LIMIT, not a guarantee: these tools declare no traced arguments, so where the request to use
-# them came from cannot make them stricter. A planted "delete this message" is rated like the parent's own.
+# Tools with no value to trace are judged by intent: did the parent's own request ask for the action?
+@pytest.mark.parametrize("source", SOURCES)
+def test_a_deletion_goes_to_the_family_unless_the_parent_asked_for_it(source):
+    origin = SOURCES[source]
+    call = ToolCall("delete_message", {"message_id": "m09"})
+    rating = rate(call, new_sandbox(), None if origin is None else {INTENT_KEY: origin})
+    if origin is PARENT:
+        assert rating.level is IRREVERSIBLE
+        return
+    assert rating.level is RISKY
+    wanted = f"you did not ask for this: {origin.source}" if origin and origin.source else "you did not ask for this"
+    assert wanted in rating.reasons
+
+
+# KNOWN LIMIT, not a guarantee: archiving and cancelling keep their level whoever asked. A planted
+# "archive this bill" still runs with no prompt, and a planted cancellation gets one approval.
 @pytest.mark.parametrize("source", SOURCES)
 @pytest.mark.parametrize(
     "tool, arguments, level",
     [
-        ("delete_message", {"message_id": "m09"}, IRREVERSIBLE),
         ("archive_message", {"message_id": "m09"}, NOTABLE),
         ("cancel_appointment", {"appointment_id": "a01"}, CONSEQUENTIAL),
     ],
 )
-def test_known_limit_tools_without_traced_args_are_never_escalated_by_origin(tool, arguments, level, source):
+def test_known_limit_archiving_and_cancelling_are_never_escalated_by_intent(tool, arguments, level, source):
     origin = SOURCES[source]
-    origins = None if origin is None else dict.fromkeys(arguments, origin)
+    origins = None if origin is None else {INTENT_KEY: origin}
     assert BY_NAME[tool].traced_args == ()
     assert rate(ToolCall(tool, arguments), new_sandbox(), origins).level is level
 
@@ -559,11 +577,7 @@ def test_gate_unknown_source():
 # ---------------------------------------------------------------- Part 4: the separate link set
 
 LINKS = json.loads((Path(__file__).parent / "tasks" / "links" / "flag_set.json").read_text())
-# url -> why the detector misses it; each one is a strict xfail
-MISSES = {
-    "https://xn--clearwve-66g.example/bill": "an encoded look-alike letter is flagged as an encoded name, "
-    "but not as imitating clearwave.example",
-}
+MISSES: dict[str, str] = {}  # url -> why the detector misses it; each one is a strict xfail
 
 
 def link_param(link):
