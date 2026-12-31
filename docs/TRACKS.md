@@ -57,6 +57,8 @@ Merges first, because the agent and server depend on it.
 - Build receipts from the call's real arguments. Show money with `format_cents`. For links, name the real domain and the known one it imitates.
 - Use Gemini's sentence only if it contains the payee or recipient and the amount, and no other amount, link or phone number. A narrator that raises or is slow never blocks a receipt.
 - The fact question offers the true value among believable others from the sandbox, in an order that does not give it away.
+- For a tool with `intent_words`, return an origin under `INTENT_KEY`: the parent's request if it contains one of the words, otherwise the first untrusted content that does, otherwise unknown.
+- `list_contacts` is the parent's saved data, like `list_payees`. The account number in `get_balance` is not evidence for any argument.
 - Rate again just before running. If the rating got stricter while the action waited, cancel it.
 - Each action runs at most once, even when two requests arrive together. Use a lock.
 - After an everyday tool runs, set the entry's `source` from the traced origin.

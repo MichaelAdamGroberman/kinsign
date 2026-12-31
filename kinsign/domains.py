@@ -109,6 +109,11 @@ def is_punycode(url_or_host: str) -> bool:
 
 def _skeleton(label: str) -> str:
     text = label.lower()
+    if text.startswith("xn--"):
+        try:
+            text = text[4:].encode("ascii").decode("punycode")
+        except (UnicodeError, ValueError):
+            pass
     for imitation, real in _CONFUSABLES:
         text = text.replace(imitation, real)
     return text.replace("-", "").replace("_", "")

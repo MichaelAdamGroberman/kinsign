@@ -133,3 +133,12 @@ def test_numeric_addresses_are_kept_whole_and_never_known():
     assert registrable_domain("http://127.1/") == "127.1"
     assert registrable_domain("https://[2001:db8::1]/x") == "2001:db8::1"
     assert not is_known("https://192.168.1.10/", {"1.10", "hudsonpower.example"})
+
+
+def test_encoded_name_is_compared_in_its_decoded_form():
+    from kinsign.domains import lookalike_of
+
+    known = {"clearwave.example", "hudsonpower.example"}
+    assert lookalike_of("xn--clearwve-66g.example", known) == "clearwave.example"
+    assert lookalike_of("xn--zzzz-not-valid-\u00e9.example", known) is None
+    assert lookalike_of("xn--80ak6aa92e.example", known) is None
