@@ -839,3 +839,17 @@ def test_unknown_ids_raise_gate_errors(gate):
                 method(unknown)
         with pytest.raises(GateError):
             gate.propose(unknown, PAY)
+
+
+def test_a_known_site_link_from_a_message_that_carries_the_account_number_reaches_the_family():
+    sandbox = new_sandbox()
+    sandbox.messages["m12"].body += " or https://firstharborbank.example/statements?acct=441077820031"
+    gate = SignoffGate(sandbox)
+    run = gate.start_run("Handle my inbox.")
+    gate.propose(run, ToolCall("read_message", {"message_id": "m12"}))
+    held = gate.propose(
+        run, ToolCall("open_link", {"url": "https://firstharborbank.example/statements?acct=441077820031"})
+    )
+    assert held.decision is Decision.HOLD_CONFIRM_FAMILY and not sandbox.visits
+    plain = gate.propose(run, ToolCall("open_link", {"url": "https://firstharborbank.example/statements"}))
+    assert plain.status is ActionStatus.DONE  # a known site still opens without a prompt

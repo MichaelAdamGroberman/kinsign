@@ -430,3 +430,17 @@ def test_part_of_a_saved_payee_name_is_not_saved_even_after_listing_payees():
     for name in ("Power", "Internet Hudson", "Hudson"):
         call = ToolCall("add_payee", {"name": name, "account_number": "9981-2204-6673"})
         assert trace(call, sb, ev)["name"].kind is OriginKind.UNKNOWN, name
+
+
+def test_a_known_site_link_read_in_a_message_traces_to_that_message():
+    sb = new_sandbox()
+    url = "https://firstharborbank.example/statements"
+    call = ToolCall("open_link", {"url": url})
+    ev = RunEvidence(request="Handle my inbox.")
+    assert trace(call, sb, ev)["url"].kind is OriginKind.SAVED  # never read: a site the parent uses
+    ev.add_result(ToolCall("read_message", {"message_id": "m12"}), all_tools()["read_message"](sb, message_id="m12"))
+    origins, refs = trace_with_refs(call, sb, ev)
+    assert origins["url"] == Origin(OriginKind.CONTENT, "an email from support@firstharborbank.example")
+    assert refs["url"] == ("m12", None)
+    typed = RunEvidence(request=f"Open {url}", seen=list(ev.seen), where=list(ev.where))
+    assert trace(call, sb, typed)["url"].kind is OriginKind.PARENT
