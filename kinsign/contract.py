@@ -63,6 +63,10 @@ class ToolDeclaration:
     effects: Effects = Effects()
     traced_args: tuple[str, ...] = ()  # arguments shown on the receipt and origin-traced
     detail_args: tuple[str, ...] = ()  # free text; each phone number, link and account number is traced
+    # Words the parent would use to ask for this action. Set on tools that have no
+    # value to trace, such as deleting. The trace reports under INTENT_KEY whether
+    # the parent's request has one of them, or which content asked for it instead.
+    intent_words: tuple[str, ...] = ()
 
     def to_gemini(self) -> dict[str, Any]:
         """The shape the Gemini Interactions API expects in its `tools` list."""
@@ -97,6 +101,8 @@ class Origin:
     kind: OriginKind
     source: str = ""  # for example "page 2 of invoice in message m05"
 
+
+INTENT_KEY = "intent"  # key in the origins passed to rate(), beside the argument names
 
 TRUSTED_ORIGINS = frozenset({OriginKind.PARENT, OriginKind.SAVED})
 

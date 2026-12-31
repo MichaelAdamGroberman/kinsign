@@ -165,7 +165,8 @@
       "receipt": null,
       "question": null,
       "confirmed_fact": null,
-      "outcome": ""
+      "outcome": "",
+      "message_ids": []
     },
     {
       "id": "act2",
@@ -181,7 +182,8 @@
       "receipt": null,
       "question": null,
       "confirmed_fact": null,
-      "outcome": ""
+      "outcome": "",
+      "message_ids": []
     },
     {
       "id": "act3",
@@ -226,7 +228,8 @@
       },
       "question": null,
       "confirmed_fact": null,
-      "outcome": ""
+      "outcome": "",
+      "message_ids": []
     }
   ]
 }

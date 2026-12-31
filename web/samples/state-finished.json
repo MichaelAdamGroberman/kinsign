@@ -165,7 +165,8 @@
       "receipt": null,
       "question": null,
       "confirmed_fact": null,
-      "outcome": ""
+      "outcome": "",
+      "message_ids": []
     },
     {
       "id": "act2",
@@ -181,7 +182,8 @@
       "receipt": null,
       "question": null,
       "confirmed_fact": null,
-      "outcome": ""
+      "outcome": "",
+      "message_ids": []
     },
     {
       "id": "act4",
@@ -237,7 +239,8 @@
         ]
       },
       "confirmed_fact": "Hudson Power Billing",
-      "outcome": "Dana Park said no. Nothing was saved or paid."
+      "outcome": "Dana Park said no. Nothing was saved or paid.",
+      "message_ids": []
     }
   ]
 }
