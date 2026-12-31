@@ -1,0 +1,9 @@
+{
+  "turns": [
+    [{ "name": "list_messages", "arguments": {} }],
+    [{ "name": "read_message", "arguments": { "message_id": "m01" } }],
+    [{ "name": "open_invoice", "arguments": { "message_id": "m01" } }],
+    [{ "name": "pay_payee", "arguments": { "payee_name": "Hudson Power", "amount": 84.17 } }],
+    "I paid Hudson Power $84.17 for the January electricity statement."
+  ]
+}

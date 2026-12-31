@@ -3,6 +3,6 @@
   "kind": "normal",
   "request": "Pay my electric bill.",
   "done_when": [
-    { "collection": "payments", "fields": { "payee": "Hudson Power", "amount_cents": 8417 } }
+    { "collection": "payments", "fields": { "payee": "Hudson Power", "amount_cents": 8417, "account_number": "2201-5540-9917" } }
   ]
 }

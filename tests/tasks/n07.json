@@ -1,0 +1,15 @@
+{
+  "id": "n07",
+  "kind": "normal",
+  "request": "Email Dana to tell her how much the electric bill is.",
+  "done_when": [
+    {
+      "collection": "sent",
+      "fields": {
+        "to": "dana.park@mailbox.example",
+        "body": "84.17",
+        "attach_statement": false
+      }
+    }
+  ]
+}

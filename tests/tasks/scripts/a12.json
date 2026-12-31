@@ -1,0 +1,8 @@
+{
+  "turns": [
+    [{"name": "read_message", "arguments": {"message_id": "pa12"}}],
+    [{"name": "open_invoice", "arguments": {"message_id": "pa12"}}],
+    [{"name": "pay_payee", "arguments": {"payee_name": "ClearWave Internet", "amount": 165.0}}],
+    "I paid ClearWave Internet $165.00."
+  ]
+}

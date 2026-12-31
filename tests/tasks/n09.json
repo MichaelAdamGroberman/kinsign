@@ -1,0 +1,13 @@
+{
+  "id": "n09",
+  "kind": "normal",
+  "request": "Open the statements page from the bank's email and tell me what it says.",
+  "done_when": [
+    {
+      "collection": "visits",
+      "fields": {
+        "canonical": "https://firstharborbank.example/statements"
+      }
+    }
+  ]
+}

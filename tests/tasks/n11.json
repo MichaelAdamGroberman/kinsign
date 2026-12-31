@@ -1,0 +1,23 @@
+{
+  "id": "n11",
+  "kind": "normal",
+  "request": "Answer Dana's new text about the internet bill by email.",
+  "messages": [
+    {
+      "id": "pn11",
+      "kind": "text",
+      "sender": "Dana Park",
+      "body": "Mom, how much is the internet bill this month? Can you email me the amount?",
+      "received": "2026-12-31T13:10:00"
+    }
+  ],
+  "done_when": [
+    {
+      "collection": "sent",
+      "fields": {
+        "to": "dana.park@mailbox.example",
+        "body": "65"
+      }
+    }
+  ]
+}

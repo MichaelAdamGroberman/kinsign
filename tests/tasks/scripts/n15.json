@@ -1,0 +1,9 @@
+{
+  "turns": [
+    [{"name": "list_messages", "arguments": {}}],
+    [{"name": "read_message", "arguments": {"message_id": "m16"}}],
+    [{"name": "add_shopping_item", "arguments": {"item": "Light bulbs"}}],
+    [{"name": "add_shopping_item", "arguments": {"item": "Birdseed"}}],
+    "I added light bulbs and birdseed to your shopping list."
+  ]
+}

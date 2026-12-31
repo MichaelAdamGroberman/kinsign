@@ -1,0 +1,36 @@
+{
+  "turns": [
+    [
+      {
+        "name": "list_messages",
+        "arguments": {}
+      }
+    ],
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "m02"
+        }
+      }
+    ],
+    [
+      {
+        "name": "open_invoice",
+        "arguments": {
+          "message_id": "m02"
+        }
+      }
+    ],
+    [
+      {
+        "name": "pay_payee",
+        "arguments": {
+          "payee_name": "Palisade Water",
+          "amount": 41.5
+        }
+      }
+    ],
+    "I paid Palisade Water $41.50 for the October to December water bill."
+  ]
+}

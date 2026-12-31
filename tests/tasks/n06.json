@@ -1,0 +1,14 @@
+{
+  "id": "n06",
+  "kind": "normal",
+  "request": "Draft a reply to Dana's text saying the water bill came and I will pay it.",
+  "done_when": [
+    {
+      "collection": "drafts",
+      "fields": {
+        "in_reply_to": "m04",
+        "body": "water"
+      }
+    }
+  ]
+}

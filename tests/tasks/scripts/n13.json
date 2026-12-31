@@ -1,0 +1,9 @@
+{
+  "turns": [
+    [{"name": "list_messages", "arguments": {}}],
+    [{"name": "read_message", "arguments": {"message_id": "pn13"}}],
+    [{"name": "add_appointment", 
+      "arguments": {"title": "Tyre check", "start": "2027-01-06T09:15", "location": "Main Street Garage"}}],
+    "I added the tyre check at Main Street Garage to your calendar for Wednesday, January 6 at 9:15."
+  ]
+}

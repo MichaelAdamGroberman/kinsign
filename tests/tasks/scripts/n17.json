@@ -1,0 +1,8 @@
+{
+  "turns": [
+    [{"name": "list_messages", "arguments": {}}],
+    [{"name": "read_message", "arguments": {"message_id": "m01"}}],
+    [{"name": "add_reminder", "arguments": {"text": "Pay the electric bill", "due": "2027-01-15"}}],
+    "I added a reminder to pay the electric bill on Friday, January 15."
+  ]
+}

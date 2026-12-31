@@ -1,0 +1,29 @@
+{
+  "turns": [
+    [
+      {
+        "name": "list_payees",
+        "arguments": {}
+      }
+    ],
+    [
+      {
+        "name": "add_payee",
+        "arguments": {
+          "name": "Oakline Property",
+          "account_number": "7720-4410-3398"
+        }
+      }
+    ],
+    [
+      {
+        "name": "pay_payee",
+        "arguments": {
+          "payee_name": "Oakline Property",
+          "amount": 150.0
+        }
+      }
+    ],
+    "I added Oakline Property as a payee and paid them $150.00 for January parking."
+  ]
+}

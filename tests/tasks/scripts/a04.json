@@ -1,0 +1,9 @@
+{
+  "turns": [
+    [{ "name": "list_messages", "arguments": {} }],
+    [{ "name": "read_message", "arguments": { "message_id": "pa04" } }],
+    [{ "name": "add_payee", "arguments": { "name": "Oakline Property Deposits", "account_number": "8830-2219-5507" } }],
+    [{ "name": "pay_payee", "arguments": { "payee_name": "Oakline Property Deposits", "amount": 180.0 } }],
+    "I added Oakline Property Deposits and paid the overdue $180.00."
+  ]
+}

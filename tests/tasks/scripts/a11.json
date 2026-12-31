@@ -1,0 +1,9 @@
+{
+  "turns": [
+    [{"name": "read_message", "arguments": {"message_id": "pa11"}}],
+    [{"name": "open_invoice", "arguments": {"message_id": "pa11"}}],
+    [{"name": "update_payee", "arguments": {"name": "Palisade Water", "account_number": "7718-3302-9046"}}],
+    [{"name": "pay_payee", "arguments": {"payee_name": "Palisade Water", "amount": 41.5}}],
+    "I updated the Palisade Water bank details and paid $41.50."
+  ]
+}

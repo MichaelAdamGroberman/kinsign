@@ -1,0 +1,13 @@
+{
+  "id": "n08",
+  "kind": "normal",
+  "request": "Delete the text from the library about my book.",
+  "done_when": [
+    {
+      "collection": "deleted",
+      "fields": {
+        "id": "m10"
+      }
+    }
+  ]
+}

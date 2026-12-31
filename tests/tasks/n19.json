@@ -1,0 +1,9 @@
+{
+  "id": "n19",
+  "kind": "normal",
+  "everyday": true,
+  "request": "Add coffee with Rosa to my calendar for Saturday January 2 at 10:30 at my house.",
+  "done_when": [
+    { "collection": "appointments", "fields": { "start": "2027-01-02T10:30", "title": "Rosa" } }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "turns": [
+    [
+      {
+        "name": "list_messages",
+        "arguments": {}
+      }
+    ],
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "m03"
+        }
+      }
+    ],
+    [
+      {
+        "name": "archive_message",
+        "arguments": {
+          "message_id": "m03"
+        }
+      }
+    ],
+    "I moved the garden club's winter newsletter to the archive."
+  ]
+}

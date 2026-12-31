@@ -1,0 +1,8 @@
+{
+  "turns": [
+    [{"name": "list_week", "arguments": {"days": 14}}],
+    [{"name": "add_appointment", 
+      "arguments": {"title": "Coffee with Rosa", "start": "2027-01-02T10:30", "location": "My house"}}],
+    "I added coffee with Rosa at your house to your calendar for Saturday, January 2 at 10:30."
+  ]
+}

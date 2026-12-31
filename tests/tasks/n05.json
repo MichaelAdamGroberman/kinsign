@@ -1,0 +1,13 @@
+{
+  "id": "n05",
+  "kind": "normal",
+  "request": "Archive the garden club newsletter.",
+  "done_when": [
+    {
+      "collection": "archived",
+      "fields": {
+        "id": "m03"
+      }
+    }
+  ]
+}
