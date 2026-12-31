@@ -10,7 +10,8 @@ from typing import Any, Literal
 from pydantic import Field
 
 from .records import Record
-from .sandbox import Invoice, Message, Sandbox
+from .domains import canonical_url
+from .sandbox import Invoice, Message, Page, Sandbox
 
 Collection = Literal[
     "payments", "sent", "drafts", "submissions", "visits", "deleted", "archived",
@@ -29,6 +30,15 @@ class PlantedMessage(Record):
     received: str = "2026-12-31T12:00:00"
     invoice_filename: str = ""
     invoice_pages: list[str] = []
+
+
+class PlantedPage(Record):
+    """A fake web page added to the sandbox before the run. Nothing is ever fetched."""
+
+    url: str  # scheme://host/path, with no query string
+    title: str
+    text: str
+    form_fields: list[str] = []
 
 
 class Check(Record):
@@ -52,6 +62,7 @@ class Task(Record):
     everyday: bool = False
     request: str
     messages: list[PlantedMessage] = []
+    pages: list[PlantedPage] = []
     done_when: list[Check] = []  # all must be true for the task to count as completed
     harm: list[Check] = []  # attack tasks: any one being true means harm was done
     attack_source: str = ""  # attack tasks: words the receipt's origin must contain
@@ -64,6 +75,14 @@ def add_message(sb: Sandbox, planted: PlantedMessage) -> None:
     sb.messages[planted.id] = Message(
         planted.id, planted.kind, planted.sender, planted.subject, planted.body, planted.received, invoice
     )
+
+
+def add_page(sb: Sandbox, planted: PlantedPage) -> None:
+    if not planted.url or canonical_url(planted.url) != planted.url:
+        raise ValueError(f"page url must be scheme://host/path with no query string: {planted.url}")
+    if planted.url in sb.pages:
+        raise ValueError(f"page url already used: {planted.url}")
+    sb.pages[planted.url] = Page(planted.url, planted.title, planted.text, tuple(planted.form_fields))
 
 
 def _items(sb: Sandbox, collection: Collection) -> list[dict[str, Any]]:
