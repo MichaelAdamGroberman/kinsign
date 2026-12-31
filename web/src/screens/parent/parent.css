@@ -1,0 +1,39 @@
+/* The parent's home screen. Single column on a phone, no sideways scroll. */
+
+.parent {
+  overflow-wrap: anywhere;
+}
+.parent .grid-2 > * {
+  min-width: 0;
+}
+.parent h4 {
+  margin: 0 0 0.35rem;
+}
+.parent .tag {
+  white-space: normal;
+}
+.parent .claim-text {
+  white-space: pre-wrap;
+}
+
+.parent .entry,
+.parent .feed-item {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--soft-line);
+}
+.parent .feed {
+  margin: 0;
+}
+.parent .feed-item > * + *,
+.parent .entry > * + * {
+  margin-top: 0.4rem;
+}
+.parent .feed-summary {
+  font-weight: 700;
+}
+
+@media (max-width: 30rem) {
+  .parent .btn:not(.btn-quiet) {
+    width: 100%;
+  }
+}

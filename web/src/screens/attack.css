@@ -1,0 +1,74 @@
+/* The attack box, the visitor count and the results page. */
+
+.attack-form .choices legend {
+  font-size: 1.15rem;
+}
+.field-error {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--untrusted-ink);
+  font-weight: 700;
+}
+.attack-form [aria-invalid="true"] {
+  border-color: var(--danger);
+  border-width: 3px;
+}
+.attack-examples {
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+}
+
+.tally-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+.tally-figure {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-top: 1px solid var(--soft-line);
+  padding-top: 0.6rem;
+}
+.tally-figure dt {
+  font-weight: 700;
+}
+.tally-number {
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.tally-hint {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+/* The table scrolls inside its own box, so the page never scrolls sideways. */
+.results-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.results-table {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: collapse;
+  background: var(--card);
+}
+.results-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 0.5rem;
+}
+.results-table th,
+.results-table td {
+  border: 1px solid var(--soft-line);
+  padding: 0.5rem 0.7rem;
+  text-align: left;
+  vertical-align: top;
+}
+.results-misses li {
+  overflow-wrap: anywhere;
+}
