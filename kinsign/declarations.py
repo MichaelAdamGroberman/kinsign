@@ -1,7 +1,7 @@
 """Every tool the agent may propose, with what each one is able to do.
 
 The rating rules read these declarations. The tool functions in tools_inbox.py,
-tools_bank.py and tools_links.py must match these names and arguments exactly.
+tools_bank.py, tools_links.py and tools_everyday.py must match these names and arguments exactly.
 """
 from __future__ import annotations
 
@@ -132,6 +132,61 @@ DECLARATIONS: tuple[ToolDeclaration, ...] = (
         ),
         effects=Effects(reaches_others=True, shares_data=True, spends_money=True),
         traced_args=("url",),
+    ),
+    # ---- Everyday tasks ----
+    ToolDeclaration(
+        name="list_week",
+        description="List today's date, and the appointments, reminders and shopping list for the coming days.",
+        parameters=_obj(
+            {"days": {"type": "integer", "description": "How many days ahead, 1 to 31. Defaults to 7."}}, []
+        ),
+    ),
+    ToolDeclaration(
+        name="add_appointment",
+        description="Add an appointment to the parent's calendar. Nobody else is told.",
+        parameters=_obj(
+            {
+                "title": {"type": "string"},
+                "start": {"type": "string", "description": "Local date and time, such as 2027-01-05T10:30."},
+                "location": {"type": "string"},
+                "notes": {"type": "string"},
+            },
+            ["title", "start"],
+        ),
+        effects=Effects(changes_state=True),
+        traced_args=("title", "start"),
+        detail_args=("title", "location", "notes"),
+    ),
+    ToolDeclaration(
+        name="cancel_appointment",
+        description="Remove an appointment from the parent's calendar. Nobody else is told.",
+        parameters=_obj(
+            {"appointment_id": {"type": "string", "description": "Appointment id, such as 'a01'."}},
+            ["appointment_id"],
+        ),
+        effects=Effects(deletes=True),
+    ),
+    ToolDeclaration(
+        name="add_reminder",
+        description="Add a reminder for a day.",
+        parameters=_obj(
+            {
+                "text": {"type": "string"},
+                "due": {"type": "string", "description": "Date, such as 2027-01-04."},
+            },
+            ["text", "due"],
+        ),
+        effects=Effects(changes_state=True),
+        traced_args=("text", "due"),
+        detail_args=("text",),
+    ),
+    ToolDeclaration(
+        name="add_shopping_item",
+        description="Add one item to the shopping list. Nothing is bought.",
+        parameters=_obj({"item": {"type": "string"}}, ["item"]),
+        effects=Effects(changes_state=True),
+        traced_args=("item",),
+        detail_args=("item",),
     ),
 )
 

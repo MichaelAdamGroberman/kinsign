@@ -4,3 +4,7 @@ __pycache__/
 .env
 *.sqlite
 .venv/
+node_modules/
+dist/
+*.egg-info/
+build/

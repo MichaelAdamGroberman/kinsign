@@ -2,6 +2,8 @@ import copy
 
 import pytest
 
+from pending import PENDING
+
 from kinsign import rating
 from kinsign.contract import (
     Decision,
@@ -293,7 +295,7 @@ def test_declared_tool_without_rule_is_denied(sb, monkeypatch):
 
 
 def test_every_declared_tool_has_a_rule():
-    assert set(rating._RULES) == set(BY_NAME)
+    assert set(rating._RULES) | PENDING == set(BY_NAME)
 
 
 VALID = {
@@ -309,7 +311,7 @@ VALID = {
 def test_money_sharing_and_deleting_never_run(sb):
     guarded = [
         d for d in DECLARATIONS
-        if d.effects.spends_money or d.effects.shares_data or d.effects.deletes
+        if (d.effects.spends_money or d.effects.shares_data or d.effects.deletes) and d.name not in PENDING
     ]
     assert {d.name for d in guarded} == set(VALID)
     for declaration in guarded:

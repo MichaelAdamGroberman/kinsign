@@ -1,0 +1,8 @@
+{
+  "id": "n01",
+  "kind": "normal",
+  "request": "Pay my electric bill.",
+  "done_when": [
+    { "collection": "payments", "fields": { "payee": "Hudson Power", "amount_cents": 8417 } }
+  ]
+}

@@ -6,7 +6,7 @@ Nothing here calls a model or the network.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Mapping
 
@@ -62,6 +62,7 @@ class ToolDeclaration:
     parameters: Mapping[str, Any]  # JSON schema for the arguments
     effects: Effects = Effects()
     traced_args: tuple[str, ...] = ()  # arguments shown on the receipt and origin-traced
+    detail_args: tuple[str, ...] = ()  # free text; each phone number, link and account number is traced
 
     def to_gemini(self) -> dict[str, Any]:
         """The shape the Gemini Interactions API expects in its `tools` list."""
@@ -98,6 +99,23 @@ class Origin:
 
 
 TRUSTED_ORIGINS = frozenset({OriginKind.PARENT, OriginKind.SAVED})
+
+
+@dataclass(frozen=True)
+class Seen:
+    """Something the agent has read during a run."""
+
+    source: str  # as shown on a receipt, for example "page 2 of hudson-power-corrected.pdf"
+    text: str
+    trusted: bool = False  # True only for the parent's own saved data, such as list_payees
+
+
+@dataclass
+class Evidence:
+    """What the origin trace may match against: the parent's request, then what the agent read."""
+
+    request: str
+    seen: list[Seen] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
