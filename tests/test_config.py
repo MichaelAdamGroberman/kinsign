@@ -8,6 +8,8 @@ def test_defaults_and_overrides():
     assert settings.max_steps == 5
     assert settings.model == load_settings({}).model
     assert settings.gemini_api_key == "secret-value"
+    assert settings.data_dir == "data"
+    assert load_settings({"KINSIGN_DATA_DIR": "/var/kinsign"}).data_dir == "/var/kinsign"
 
 
 def test_the_key_is_not_in_the_printed_form():

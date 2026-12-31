@@ -896,6 +896,14 @@
             "type": "string",
             "title": "Outcome",
             "default": ""
+          },
+          "message_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Message Ids",
+            "default": []
           }
         },
         "additionalProperties": false,
