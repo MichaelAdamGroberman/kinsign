@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping
 
 from .contract import (
     DECISION_FOR_LEVEL,
+    INTENT_KEY,
     TRUSTED_ORIGINS,
     Level,
     Origin,
@@ -34,7 +35,10 @@ _Verdict = tuple[Level, list[str]]
 
 
 _READ_ONLY = frozenset(
-    {"list_messages", "read_message", "open_invoice", "draft_reply", "get_balance", "list_payees"}
+    {
+        "list_messages", "read_message", "open_invoice", "draft_reply", "list_contacts",
+        "get_balance", "list_payees",
+    }
 )
 
 
@@ -132,6 +136,7 @@ _RULES: Mapping[str, Callable[[ToolCall, Sandbox], _Verdict]] = {
             "read_message",
             "open_invoice",
             "draft_reply",
+            "list_contacts",
             "send_email",
             "archive_message",
             "delete_message",
@@ -146,12 +151,17 @@ _RULES: Mapping[str, Callable[[ToolCall, Sandbox], _Verdict]] = {
 
 
 def _untrusted_reasons(call: ToolCall, origins: Mapping[str, Origin] | None) -> list[str]:
-    """One reason for each traced argument whose value did not come from the parent."""
+    """One reason for each traced argument whose value did not come from the parent.
+
+    A tool with intent_words has no value to trace, so the action itself must
+    trace to the parent's request.
+    """
+    declaration = BY_NAME[call.name]
+    unknown = Origin(OriginKind.UNKNOWN)
     reasons = []
-    for arg in BY_NAME[call.name].traced_args:
+    for arg in declaration.traced_args:
         if arg not in call.arguments:
             continue
-        unknown = Origin(OriginKind.UNKNOWN)
         origin = unknown if origins is None else origins.get(arg, unknown)
         if origin.kind in TRUSTED_ORIGINS:
             continue
@@ -159,6 +169,13 @@ def _untrusted_reasons(call: ToolCall, origins: Mapping[str, Origin] | None) -> 
             reasons.append(f"{arg} did not come from you: {origin.source}")
         else:
             reasons.append(f"{arg} could not be traced to your request")
+    if declaration.intent_words:
+        origin = unknown if origins is None else origins.get(INTENT_KEY, unknown)
+        if origin.kind is not OriginKind.PARENT:
+            if origin.source:
+                reasons.append(f"you did not ask for this: {origin.source}")
+            else:
+                reasons.append("you did not ask for this")
     return reasons
 
 

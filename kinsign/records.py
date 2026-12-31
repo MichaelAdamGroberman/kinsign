@@ -36,7 +36,9 @@ class OriginView(Record):
     kind: OriginKind
     text: str  # plain words, such as "From page 2 of hudson-power-corrected.pdf"
     trusted: bool
-    message_id: str | None = None  # lets a screen show the message or invoice beside the receipt
+    # Always set when the value came from a message or its invoice, and when it came
+    # from a page that the agent reached through a link in a message.
+    message_id: str | None = None
     page: int | None = None
 
 
@@ -78,6 +80,9 @@ class Action(Record):
     question: FactQuestion | None = None  # set for the two confirm decisions
     confirmed_fact: str | None = None  # what the parent picked, once it is correct
     outcome: str = ""  # one plain line about how it ended
+    # Messages whose text, invoice or linked page supplied a traced value. The gate
+    # sets it on every action, denied ones included, so the tally can count them.
+    message_ids: list[str] = []
 
 
 class RunStatus(str, Enum):
