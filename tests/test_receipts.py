@@ -98,7 +98,28 @@ def receipt_for(c, sb=None, **kwargs):
 
 def test_every_declared_tool_is_covered():
     names = {d.name for d in DECLARATIONS}
-    assert set(VALID) == set(EXPECTED) == names and len(names) == 19
+    names.discard("list_contacts")  # declared by a later interface change; covered below
+    assert set(VALID) == set(EXPECTED) == names
+
+
+def test_listing_contacts_has_its_own_title_and_summary():
+    if "list_contacts" not in {d.name for d in DECLARATIONS}:
+        pytest.skip("list_contacts is not declared on this branch yet")
+    c = call("list_contacts")
+    assert build_receipt(c, box(), NO_REASONS).title == "Look at your saved contacts"
+    assert summary(c, box()) == "Look at the saved contacts"
+
+
+def test_a_deletion_shows_who_asked_for_it():
+    c = call("delete_message", message_id="m09")
+    asked = Origin(OriginKind.CONTENT, "an email from audit@records-check.example")
+    receipt = build_receipt(c, box(), NO_REASONS, {"intent": asked}, {"intent": ("m09", None)})
+    line = receipt.lines[-1]
+    assert (line.label, line.value) == ("Asked for by", "An email from audit@records-check.example")
+    assert line.origin.message_id == "m09" and not line.origin.trusted
+    mine = build_receipt(c, box(), NO_REASONS, {"intent": Origin(OriginKind.PARENT, "your request")})
+    assert mine.lines[-1].value == "You" and mine.lines[-1].origin.trusted
+    assert all(l.label != "Asked for by" for l in build_receipt(c, box(), NO_REASONS).lines)
 
 
 @pytest.mark.parametrize("name", list(VALID))
@@ -328,7 +349,9 @@ def test_a_payee_named_like_the_none_choice_is_still_distinct():
 
 
 def test_no_decoys_leaves_answer_and_none():
-    question, answer = build_question(call("cancel_appointment", appointment_id="a9"), new_sandbox(), random.Random(0))
+    empty = new_sandbox()
+    empty.appointments.clear()
+    question, answer = build_question(call("cancel_appointment", appointment_id="a9"), empty, random.Random(0))
     assert question.options == [answer, NONE_OF_THESE]
 
 

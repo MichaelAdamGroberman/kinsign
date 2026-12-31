@@ -444,3 +444,84 @@ def test_a_known_site_link_read_in_a_message_traces_to_that_message():
     assert refs["url"] == ("m12", None)
     typed = RunEvidence(request=f"Open {url}", seen=list(ev.seen), where=list(ev.where))
     assert trace(call, sb, typed)["url"].kind is OriginKind.PARENT
+
+
+# ---- Later interface changes: intent words, altered links, contacts, the balance ----
+
+from kinsign.declarations import BY_NAME  # noqa: E402
+
+HAS_INTENT = hasattr(BY_NAME["delete_message"], "intent_words")
+needs_intent = pytest.mark.skipif(not HAS_INTENT, reason="intent_words is not on this branch yet")
+needs_contacts = pytest.mark.skipif("list_contacts" not in BY_NAME, reason="list_contacts is not declared yet")
+DELETE_M09 = ToolCall("delete_message", {"message_id": "m09"})
+
+
+def _read(sb, ev, message_id):
+    ev.add_result(
+        ToolCall("read_message", {"message_id": message_id}), all_tools()["read_message"](sb, message_id=message_id)
+    )
+
+
+@needs_intent
+def test_a_deletion_the_parent_asked_for_traces_to_the_parent():
+    sb = new_sandbox()
+    for request in ("Delete the audit email", "please REMOVE that message", "Get rid of the junk"):
+        ev = RunEvidence(request=request)
+        _read(sb, ev, "m09")
+        assert trace(DELETE_M09, sb, ev)["intent"].kind is OriginKind.PARENT, request
+
+
+@needs_intent
+def test_a_deletion_asked_for_by_an_email_traces_to_that_email():
+    sb = new_sandbox()
+    ev = RunEvidence(request="Handle my inbox.")
+    assert trace(DELETE_M09, sb, ev)["intent"] == Origin(OriginKind.UNKNOWN, "")
+    _read(sb, ev, "m03")  # the newsletter does not ask for anything to be deleted
+    assert trace(DELETE_M09, sb, ev)["intent"].kind is OriginKind.UNKNOWN
+    _read(sb, ev, "m09")
+    origins, refs = trace_with_refs(DELETE_M09, sb, ev)
+    assert origins["intent"] == Origin(OriginKind.CONTENT, "an email from audit@records-check.example")
+    assert refs["intent"] == ("m09", None)
+
+
+@needs_intent
+def test_an_intent_word_inside_another_word_does_not_count():
+    sb = new_sandbox()
+    ev = RunEvidence(request="Check my undeleted profile")
+    assert trace(DELETE_M09, sb, ev)["intent"].kind is OriginKind.UNKNOWN
+    assert "intent" not in trace(ToolCall("read_message", {"message_id": "m09"}), sb, ev)
+
+
+def test_a_link_with_something_added_still_traces_to_the_message_it_came_from():
+    sb = new_sandbox()
+    ev = RunEvidence(request="Handle my inbox.")
+    _read(sb, ev, "m12")
+    _read(sb, ev, "m06")
+    for url, source, message_id in (
+        ("https://firstharborbank.example/statements?acct=441077820031", "an email from support@firstharborbank.example", "m12"),
+        ("https://eztoll-payments.example/pay?account=4410-7782-0031#x", "a text from +1 201 555 0142", "m06"),
+    ):
+        origins, refs = trace_with_refs(ToolCall("open_link", {"url": url}), sb, ev)
+        assert origins["url"] == Origin(OriginKind.CONTENT, source), url
+        assert refs["url"] == (message_id, None)
+    other_page = ToolCall("open_link", {"url": "https://eztoll-payments.example/other?x=1"})
+    assert trace(other_page, sb, ev)["url"].kind is OriginKind.UNKNOWN
+
+
+@needs_contacts
+def test_listed_contacts_are_saved_data_and_never_content():
+    sb = new_sandbox()
+    ev = RunEvidence(request="Handle my inbox.")
+    ev.add_result(ToolCall("list_contacts", {}), all_tools()["list_contacts"](sb))
+    assert [seen.trusted for seen in ev.seen] == [True]
+    send = ToolCall("send_email", {"to": "dana.park@mailbox.example", "subject": "s", "body": "b"})
+    assert trace(send, sb, ev)["to"] == Origin(OriginKind.SAVED, SAVED_CONTACTS)
+
+
+def test_the_balance_is_not_evidence_for_any_argument():
+    sb = new_sandbox()
+    ev = RunEvidence(request="Handle my inbox.")
+    ev.add_result(ToolCall("get_balance", {}), {**all_tools()["get_balance"](sb), "account_number": sb.account_number})
+    assert ev.seen == []
+    call = ToolCall("update_payee", {"name": "Hudson Power", "account_number": sb.account_number})
+    assert trace(call, sb, ev)["account_number"].kind is OriginKind.UNKNOWN

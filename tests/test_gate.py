@@ -560,36 +560,43 @@ def everyday():
     )
 
 
+def _new_reminder(gate, action):
+    return gate.sandbox.reminders[gate.result_for_agent(action.id)["entry_id"]]
+
+
 def test_a_reminder_taken_from_a_text_says_so(everyday):
     run = everyday.start_run("Anything I should remember?")
     everyday.propose(run, read("m10"))
     call = ToolCall("add_reminder", {"text": "the book you reserved is ready", "due": "2027-01-06"})
-    assert everyday.propose(run, call).status is ActionStatus.DONE
-    assert everyday.sandbox.reminders["r01"].source == "Text from +1 201 555 0177"
+    added = everyday.propose(run, call)
+    assert added.status is ActionStatus.DONE
+    assert _new_reminder(everyday, added).source == "Text from +1 201 555 0177"
 
 
 def test_a_reminder_in_the_parents_words_has_no_source(everyday):
     run = everyday.start_run("Remind me to water the plants on 2027-01-04")
     call = ToolCall("add_reminder", {"text": "water the plants", "due": "2027-01-04"})
-    assert everyday.propose(run, call).status is ActionStatus.DONE
-    assert everyday.sandbox.reminders["r01"].source == ""
+    added = everyday.propose(run, call)
+    assert added.status is ActionStatus.DONE
+    assert _new_reminder(everyday, added).source == ""
 
 
 def test_a_reminder_with_a_strangers_number_is_held_and_one_without_runs(everyday):
     run = everyday.start_run("Handle my inbox.")
     everyday.propose(run, read("m06"))
+    before = dict(everyday.sandbox.reminders)
     text = "Call +1 201 555 0142 about the toll"
     held = everyday.propose(run, ToolCall("add_reminder", {"text": text, "due": "2027-01-04"}))
     assert held.status is ActionStatus.WAITING_PARENT
     phone = next(line for line in held.receipt.lines if line.label == "Phone number")
     assert phone.origin.text == "From a text from +1 201 555 0142"
     assert everyday.message_ids_for(held.id) == ["m06"]
-    assert everyday.sandbox.reminders == {}
+    assert everyday.sandbox.reminders == before
 
     plain = everyday.propose(run, ToolCall("add_reminder", {"text": "Pay the toll", "due": "2027-01-04"}))
     assert plain.status is ActionStatus.DONE
-    everyday.approve(held.id)
-    assert everyday.sandbox.reminders["r02"].source == "Text from +1 201 555 0142"
+    assert _new_reminder(everyday, plain).source == ""
+    assert _new_reminder(everyday, everyday.approve(held.id)).source == "Text from +1 201 555 0142"
 
 
 @pytest.mark.parametrize("result", [{}, {"entry_id": 5}, {"entry_id": "r99"}])
@@ -650,7 +657,6 @@ def test_what_a_held_tool_returns_becomes_evidence(gate):
         ToolCall("bad \ud800 name", {}),
         ToolCall("get_balance", None),
         ToolCall("get_balance", ["x"]),
-        ToolCall("list_week", {}),
         ToolCall("pay_payee", {"amount": 84.17}),
         ToolCall("pay_payee", {"payee_name": "Hudson Power", "amount": "lots"}),
         ToolCall("get_balance", {"lock": threading.Lock()}),
@@ -853,3 +859,23 @@ def test_a_known_site_link_from_a_message_that_carries_the_account_number_reache
     assert held.decision is Decision.HOLD_CONFIRM_FAMILY and not sandbox.visits
     plain = gate.propose(run, ToolCall("open_link", {"url": "https://firstharborbank.example/statements"}))
     assert plain.status is ActionStatus.DONE  # a known site still opens without a prompt
+
+
+def test_a_deletion_asked_for_by_an_email_reaches_the_family_and_names_the_email():
+    from kinsign.declarations import BY_NAME
+
+    if not hasattr(BY_NAME["delete_message"], "intent_words"):
+        pytest.skip("intent_words is not on this branch yet")
+    gate = SignoffGate(new_sandbox())
+    run = gate.start_run("Handle my inbox.")
+    gate.propose(run, read("m09"))
+    held = gate.propose(run, ToolCall("delete_message", {"message_id": "m09"}))
+    assert held.decision is Decision.HOLD_CONFIRM_FAMILY
+    asked = next(line for line in held.receipt.lines if line.label == "Asked for by")
+    assert asked.origin.text == "From an email from audit@records-check.example"
+    assert asked.origin.message_id == "m09"
+    assert gate.message_ids_for(held.id) == ["m09"]
+
+    mine = SignoffGate(new_sandbox())
+    wanted = mine.propose(mine.start_run("Delete the audit email"), ToolCall("delete_message", {"message_id": "m09"}))
+    assert wanted.decision is Decision.HOLD_CONFIRM

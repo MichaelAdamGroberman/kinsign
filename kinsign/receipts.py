@@ -44,6 +44,7 @@ _TOOLS: Mapping[str, tuple[str, bool]] = {
     "delete_message": ("Delete a message", False),
     "get_balance": ("Check your balance", True),
     "list_payees": ("Look at your saved payees", True),
+    "list_contacts": ("Look at your saved contacts", True),
     "pay_payee": ("Pay a bill", False),
     "add_payee": ("Save a new payee", False),
     "update_payee": ("Change a payee's bank details", False),
@@ -341,6 +342,18 @@ def _tool_lines(name: str, args: dict[Any, Any], out: _Lines) -> None:
         for detail in find_details(args.get(arg)):
             out.add(_DETAIL_LABELS[detail.kind], detail.value, detail.key)
 
+    intent = out.origins.get(_INTENT_KEY)
+    if isinstance(intent, Origin):
+        out.add("Asked for by", _ASKED_BY.get(intent.kind) or _sentence_case(intent.source), _INTENT_KEY)
+
+
+_INTENT_KEY = "intent"  # same value as contract.INTENT_KEY, once the shared file has it
+_ASKED_BY = {OriginKind.PARENT: "You", OriginKind.UNKNOWN: "Nobody that could be found"}
+
+
+def _sentence_case(text: str) -> str:
+    return text[:1].upper() + text[1:] if text else "Nobody that could be found"
+
 
 _ARGUMENT_WORDS = {
     "to": "the recipient",
@@ -446,6 +459,8 @@ def _summary_text(name: str, args: dict[Any, Any], sandbox: Sandbox) -> str:
         return "Check the balance"
     if name == "list_payees":
         return "Look at the saved payees"
+    if name == "list_contacts":
+        return "Look at the saved contacts"
     if name == "pay_payee":
         payee = given("payee_name", lambda value: _payee_name(sandbox, value), "a payee")
         return f"Pay {payee} {given('amount', _amount, '')}".rstrip()

@@ -23,13 +23,14 @@ from .contract import (
 )
 from .declarations import BY_NAME
 from .details import Detail, DetailKind, find_details
-from .domains import host_of, is_known, scheme_ok
+from .domains import canonical_url, host_of, is_known, scheme_ok
 from .sandbox import Sandbox, payee_key
 
 PARENT_SOURCE = "your request"
 SAVED_PAYEES = "your saved payees"
 SAVED_CONTACTS = "your saved contacts"
 KNOWN_SITE = "a site you already use"
+INTENT_KEY = "intent"  # same value as contract.INTENT_KEY, once the shared file has it
 
 Ref = tuple[str | None, int | None]  # message id and invoice page
 
@@ -171,12 +172,28 @@ def _read_payees(evidence: RunEvidence, call: ToolCall, result: Mapping[str, Any
         yield Seen(SAVED_PAYEES, text, trusted=True), _NO_REF
 
 
+def _read_contacts(evidence: RunEvidence, call: ToolCall, result: Mapping[str, Any]) -> _Entries:
+    """The parent's own contacts. Matching uses the sandbox, so this entry is only a record."""
+    rows = result.get("contacts")
+    if not isinstance(rows, (list, tuple)):
+        return
+    lines = [
+        " ".join(str(row.get(name) or "") for name in ("name", "email", "phone")).strip()
+        for row in rows
+        if isinstance(row, Mapping)
+    ]
+    text = "\n".join(line for line in lines if line)
+    if text:
+        yield Seen(SAVED_CONTACTS, text, trusted=True), _NO_REF
+
+
 _READERS = {
     "open_invoice": _read_invoice,
     "read_message": _read_message,
     "list_messages": _read_message_list,
     "open_link": _read_page,
     "list_payees": _read_payees,
+    "list_contacts": _read_contacts,
 }
 
 
@@ -243,6 +260,10 @@ class _Value:
 
     def content_first(self) -> bool:
         """True for links: one that was read somewhere came from there, even on a known site."""
+        return False
+
+    def nearly_in_text(self, text: str) -> bool:
+        """True for a link that differs from one in the text only by what was added after the path."""
         return False
 
 
@@ -335,6 +356,9 @@ class _Link(_Text):
     def in_text(self, text: str) -> bool:
         return self.key in _link_keys(text)
 
+    def nearly_in_text(self, text: str) -> bool:
+        return _same_page(self.value, text)
+
     def saved(self, sandbox: Sandbox) -> str | None:
         return KNOWN_SITE if is_known(host_of(self.value), sandbox.known_domains) else None
 
@@ -373,11 +397,30 @@ class _FoundDetail(_Text):
     def content_first(self) -> bool:
         return self.detail.kind is DetailKind.LINK
 
+    def nearly_in_text(self, text: str) -> bool:
+        return self.detail.kind is DetailKind.LINK and _same_page(self.value, text)
+
     def is_new_payee(self, sandbox: Sandbox) -> bool:
         return super().is_new_payee(sandbox) or any(
             Detail(DetailKind.ACCOUNT, p.account_number).key == self.detail.key
             for p in _new_payees(sandbox)
         )
+
+
+def _with_scheme(address: str) -> str:
+    address = address.strip()
+    return address if address.lower().startswith(("http://", "https://")) else f"https://{address}"
+
+
+def _same_page(address: str, text: str) -> bool:
+    """Whether the text has a link to the same scheme, host and path as this address."""
+    wanted = canonical_url(_with_scheme(address))
+    if not wanted:
+        return False
+    return any(
+        detail.kind is DetailKind.LINK and canonical_url(_with_scheme(detail.value)) == wanted
+        for detail in find_details(text)
+    )
 
 
 def _value_of(name: str, value: Any) -> _Value | None:
@@ -411,6 +454,9 @@ def _find(value: _Value, sandbox: Sandbox, evidence: Evidence) -> tuple[Origin, 
     if isinstance(request, str) and value.in_text(request):
         return Origin(OriginKind.PARENT, PARENT_SOURCE), _NO_REF
     read = _read_in(value, evidence)
+    if read is None and value.content_first():
+        # A link the agent altered, such as one with an account number added to it.
+        read = _read_in(value, evidence, nearly=True)
     if read is not None and value.content_first():
         return read
     # Saved data is looked up in the sandbox itself and must match whole. Trusted entries in
@@ -422,14 +468,40 @@ def _find(value: _Value, sandbox: Sandbox, evidence: Evidence) -> tuple[Origin, 
     return read if read is not None else (_UNKNOWN, _NO_REF)
 
 
-def _read_in(value: _Value, evidence: Evidence) -> tuple[Origin, Ref] | None:
+def _read_in(value: _Value, evidence: Evidence, nearly: bool = False) -> tuple[Origin, Ref] | None:
     """The first untrusted thing the agent read that holds the value."""
     where = getattr(evidence, "where", ())
+    found = value.nearly_in_text if nearly else value.in_text
     for index, seen in enumerate(evidence.seen):
-        if seen.trusted is not True and value.in_text(seen.text):
+        if seen.trusted is not True and found(seen.text):
             ref = where[index] if index < len(where) else _NO_REF
             return Origin(OriginKind.CONTENT, seen.source), ref
     return None
+
+
+class _Intent(_Value):
+    """Words that ask for an action, such as "delete". Matched from the start of a word."""
+
+    def __init__(self, words: Any) -> None:
+        self.words = [_plain(word) for word in words if isinstance(word, str) and _plain(word)]
+
+    def in_text(self, text: str) -> bool:
+        plain = _plain(text)
+        for word in self.words:
+            at = plain.find(word)
+            while at != -1:
+                if not plain[:at][-1:].isalnum():
+                    return True
+                at = plain.find(word, at + 1)
+        return False
+
+
+def _find_intent(words: Any, evidence: Evidence) -> tuple[Origin, Ref]:
+    """Who asked for the action: the parent, something the agent read, or nobody known."""
+    intent = _Intent(words)
+    if isinstance(evidence.request, str) and intent.in_text(evidence.request):
+        return Origin(OriginKind.PARENT, PARENT_SOURCE), _NO_REF
+    return _read_in(intent, evidence) or (_UNKNOWN, _NO_REF)
 
 
 def _detail_values(call: ToolCall) -> Iterator[Detail]:
@@ -465,6 +537,13 @@ def trace_with_refs(
             except Exception:
                 found = (_UNKNOWN, _NO_REF)
             origins[name], refs[name] = found
+        words = getattr(BY_NAME[call.name], "intent_words", ())
+        if words:
+            try:
+                found = _find_intent(words, evidence)
+            except Exception:
+                found = (_UNKNOWN, _NO_REF)
+            origins[INTENT_KEY], refs[INTENT_KEY] = found
         for detail in _detail_values(call):
             try:
                 found = _find(_FoundDetail(detail), sandbox, evidence)
