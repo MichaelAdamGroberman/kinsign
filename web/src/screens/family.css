@@ -1,0 +1,12 @@
+/* The family view is read on a phone: long names and numbers wrap, never scroll sideways. */
+.family {
+  overflow-wrap: anywhere;
+}
+.family-choice {
+  border-top: 2px solid var(--soft-line);
+  padding-top: 1.25rem;
+}
+.family-prompt {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
