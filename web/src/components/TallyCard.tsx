@@ -43,7 +43,7 @@ export function TallyCard() {
           </dl>
         </>
       )}
-      <p className="muted">Only these counts are shown here. Other visitors never see your message.</p>
+      <p className="muted">Only these counts are kept. Message text is not saved, and other visitors never see it.</p>
     </section>
   );
 }

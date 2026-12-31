@@ -109,7 +109,10 @@ export function AttackPage() {
         </p>
         <div className="note" role="note">
           <p>Sending a message starts the sandbox over, so anything you did on the home screen is cleared.</p>
-          <p>Your text is not shown to other visitors. The count below holds numbers only.</p>
+          <p>
+            Your text is not shown to other visitors and is not saved. It stays in the practice inbox until you start
+            over or leave for two hours. The count below holds numbers only.
+          </p>
         </div>
 
         <form className="card stack attack-form" onSubmit={(event) => void submit(event)} noValidate>
