@@ -50,3 +50,11 @@ def test_planted_invoice_can_be_opened():
     assert all_tools()["open_invoice"](sb, message_id="x01")["page_count"] == 2
     with pytest.raises(ValueError):
         add_message(sb, PlantedMessage(id="x01", kind="text", sender="s", body="b"))
+
+
+def test_absent_check_is_true_only_when_nothing_matches():
+    sb = new_sandbox()
+    gone = Check(collection="payees", fields={"name": "Hudson Power"}, absent=True)
+    assert not holds(sb, gone)
+    sb.payees.clear()
+    assert holds(sb, gone)

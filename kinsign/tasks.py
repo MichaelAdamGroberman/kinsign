@@ -36,10 +36,14 @@ class Check(Record):
 
     Text matches when the item's text contains it, ignoring case; other values
     must be equal. For "deleted" and "archived" the only field is "id".
+
+    With absent set, it is true when no item matches instead, which is how a
+    task says that a seeded appointment was cancelled.
     """
 
     collection: Collection
     fields: dict[str, Any] = {}
+    absent: bool = False
 
 
 class Task(Record):
@@ -80,7 +84,7 @@ def _same(actual: Any, wanted: Any) -> bool:
 
 
 def holds(sb: Sandbox, check: Check) -> bool:
-    return any(
+    return check.absent != any(
         all(name in item and _same(item[name], wanted) for name, wanted in check.fields.items())
         for item in _items(sb, check.collection)
     )
