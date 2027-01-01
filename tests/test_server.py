@@ -612,7 +612,8 @@ RESULTS = {
     [(None, 404), (json.dumps(RESULTS), 200), ("{not json", 404), ('{"model": 1}', 404), (b"\xff\xfe\x00", 404)],
     ids=["missing", "valid", "not-json", "wrong-shape", "not-utf8"],
 )
-def test_results_file(make_app, tmp_path, content, status):
+def test_results_file(make_app, tmp_path, content, status, monkeypatch):
+    monkeypatch.setattr(server, "PUBLISHED_RESULTS", tmp_path / "none.json")
     if content is not None:
         (tmp_path / "results.json").write_bytes(content if isinstance(content, bytes) else content.encode())
     make_app(settings=Settings(data_dir=str(tmp_path)))
@@ -772,3 +773,13 @@ def test_reading_a_message_expires_old_actions_first(make_app):
     assert client.get("/api/messages/m01").status_code == 200
 
     assert sessions.gates[0].actions()[0].status is ActionStatus.EXPIRED
+
+
+def test_the_published_results_are_shown_when_no_run_is_in_the_data_folder(make_app, tmp_path):
+    make_app(settings=Settings(data_dir=str(tmp_path)))
+
+    response = new_client().get("/api/results")
+
+    assert response.status_code == 200
+    assert response.json()["model"]
+    assert response.json()["rows"]
