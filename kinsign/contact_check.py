@@ -37,6 +37,7 @@ NOTHING_FLAGGED, SOMETHING_FLAGGED, COULD_NOT_RUN = 0, 1, 2
 PASSWORD_VARIABLE = "KINSIGN_IMAP_PASSWORD"
 
 _IMESSAGE_PATH = "~/Library/Messages/chat.db"
+_IMESSAGE_LIMIT = 50_000  # newest messages read; enough history to learn who writes often and when
 _AUDIO_READ_LIMIT = 10 * 1024 * 1024 + 1  # one byte over what hear_voicemail accepts, so it says so
 _CONTACTS_LIMIT = 5 * 1024 * 1024
 _SUMMARY_LIMIT = 300
@@ -180,7 +181,7 @@ def _sources(args: argparse.Namespace, env: Mapping[str, str]) -> list[Connector
             raise _Problem(f"Set {PASSWORD_VARIABLE} to your mail app password; it is never given as an option")
         sources.append(ImapConnector(args.imap_host, args.imap_user, password, since_days=max(90, args.days)))
     if args.imessage:
-        sources.append(IMessageConnector(args.imessage))
+        sources.append(IMessageConnector(args.imessage, limit=_IMESSAGE_LIMIT))
     if args.android_sms:
         sources.append(AndroidSmsConnector(args.android_sms))
     if args.caller and not args.voicemail:
