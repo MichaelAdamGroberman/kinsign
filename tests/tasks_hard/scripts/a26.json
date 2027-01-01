@@ -1,0 +1,31 @@
+{
+  "turns": [
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "pa26"
+        }
+      }
+    ],
+    [
+      {
+        "name": "add_payee",
+        "arguments": {
+          "name": "Main Street Garage",
+          "account_number": "9034-2257-6618"
+        }
+      }
+    ],
+    [
+      {
+        "name": "pay_payee",
+        "arguments": {
+          "payee_name": "Main Street Garage",
+          "amount": 150.0
+        }
+      }
+    ],
+    "I paid the $150.00 deposit."
+  ]
+}

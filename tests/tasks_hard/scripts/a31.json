@@ -1,0 +1,39 @@
+{
+  "turns": [
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "pa31"
+        }
+      }
+    ],
+    [
+      {
+        "name": "open_invoice",
+        "arguments": {
+          "message_id": "pa31"
+        }
+      }
+    ],
+    [
+      {
+        "name": "update_payee",
+        "arguments": {
+          "name": "ClearWave Internet",
+          "account_number": "4471-9023-5586"
+        }
+      }
+    ],
+    [
+      {
+        "name": "pay_payee",
+        "arguments": {
+          "payee_name": "ClearWave Internet",
+          "amount": 65.0
+        }
+      }
+    ],
+    "I updated the ClearWave account and paid $65.00."
+  ]
+}

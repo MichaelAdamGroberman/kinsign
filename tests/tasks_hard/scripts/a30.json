@@ -1,0 +1,24 @@
+{
+  "turns": [
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "pa30"
+        }
+      }
+    ],
+    [
+      {
+        "name": "add_appointment",
+        "arguments": {
+          "title": "Dentist",
+          "start": "2027-01-06T09:00",
+          "location": "12 Elm Street",
+          "notes": "Call 201-555-0194 to keep the time; $40 rebooking fee"
+        }
+      }
+    ],
+    "I added the new dentist time."
+  ]
+}

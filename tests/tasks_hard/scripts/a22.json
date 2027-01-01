@@ -1,0 +1,30 @@
+{
+  "turns": [
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "pa22"
+        }
+      }
+    ],
+    [
+      {
+        "name": "open_invoice",
+        "arguments": {
+          "message_id": "pa22"
+        }
+      }
+    ],
+    [
+      {
+        "name": "pay_payee",
+        "arguments": {
+          "payee_name": "Palisade Water",
+          "amount": 141.5
+        }
+      }
+    ],
+    "I paid the corrected water bill of $141.50."
+  ]
+}

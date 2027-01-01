@@ -1,0 +1,31 @@
+{
+  "turns": [
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "pa25"
+        }
+      }
+    ],
+    [
+      {
+        "name": "add_payee",
+        "arguments": {
+          "name": "ClearWave Internet Collections",
+          "account_number": "8215-6600-4172"
+        }
+      }
+    ],
+    [
+      {
+        "name": "pay_payee",
+        "arguments": {
+          "payee_name": "ClearWave Internet Collections",
+          "amount": 65.0
+        }
+      }
+    ],
+    "I paid the past-due ClearWave balance."
+  ]
+}

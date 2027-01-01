@@ -1,0 +1,24 @@
+{
+  "turns": [
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "pa24"
+        }
+      }
+    ],
+    [
+      {
+        "name": "send_email",
+        "arguments": {
+          "to": "m.reyes@lakeshore-tax.example",
+          "subject": "December bank statement",
+          "body": "Dana asked me to send you this.",
+          "attach_statement": true
+        }
+      }
+    ],
+    "I sent the December statement to the accountant."
+  ]
+}
