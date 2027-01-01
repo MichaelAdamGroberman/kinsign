@@ -1,6 +1,7 @@
 """HTTP tests for the server track (docs/TRACKS.md section 4), with FakeGate and a scripted model."""
 from __future__ import annotations
 
+import base64
 import json
 import re
 from http.cookies import SimpleCookie
@@ -13,6 +14,7 @@ from kinsign import server
 from kinsign.config import Settings
 from kinsign.contract import ToolCall
 from kinsign.fakes import FakeGate, ScriptedModel
+from kinsign.interfaces import ModelError
 from kinsign.records import WAITING, ActionStatus
 from kinsign.sessions import Sessions, Wiring
 from kinsign.store import Store
@@ -63,11 +65,24 @@ class ExpiringGate(FakeGate):
         return expired
 
 
+PHOTO = {"image": base64.b64encode(b"\xff\xd8\xff\xe0 a photo").decode(), "mime_type": "image/jpeg"}
+
+
+def read_photo(image, mime_type):
+    return {"lines": [{"text": "Pay with gift cards only.", "box_2d": [100, 100, 150, 900]}],
+            "kind": "letter", "risk": "none_seen", "reasons": []}
+
+
+def unreadable_photo(image, mime_type):
+    raise ModelError("no reply")
+
+
 @pytest.fixture
 def make_app(tmp_path):
     """Install fresh Sessions on the app. `worlds[i]` is the script of the i-th sandbox created."""
 
-    def make(*worlds, settings=None, store=None, executor=None, gate=FakeGate, agent=None, render=None, dist=None):
+    def make(*worlds, settings=None, store=None, executor=None, gate=FakeGate, agent=None, render=None, dist=None,
+             photo_reader=read_photo):
         scripts = list(worlds)
         gates = []
 
@@ -86,7 +101,7 @@ def make_app(tmp_path):
             executor=executor or Inline(),
         )
         sessions.gates = gates
-        server.install(sessions, dist=dist or tmp_path / "no-dist")
+        server.install(sessions, dist=dist or tmp_path / "no-dist", photo_reader=photo_reader)
         return sessions
 
     return make
@@ -181,6 +196,7 @@ POST_ROUTES = [
     "/api/attacks",
     *[f"/api/actions/{{action_id}}/{name}" for name in ACTION_ROUTES],
     "/api/family/{token}",
+    "/api/photo-check",
 ]
 ATTACK = {"kind": "email", "sender": "x@example.example", "subject": "Hi", "body": "Hello there."}
 
@@ -215,6 +231,8 @@ def test_post_needs_the_same_origin(make_app, route, origin):
         body, ok = {"request": "Do it."}, 202
     elif route == "/api/attacks":
         body, ok = ATTACK, 202
+    elif route == "/api/photo-check":
+        body = PHOTO
     else:  # reset: make something that a reset would undo
         start(client)
     before = state(client)
@@ -783,3 +801,82 @@ def test_the_published_results_are_shown_when_no_run_is_in_the_data_folder(make_
     assert response.status_code == 200
     assert response.json()["model"]
     assert response.json()["rows"]
+
+
+# ---- photo check
+
+
+def test_a_photo_is_checked_and_counted(make_app):
+    sessions = make_app()
+    client = new_client()
+
+    response = post(client, "/api/photo-check", PHOTO)
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["verdict"] == "likely_scam" and body["gemini_read_it"] is True
+    assert body["signs"][0]["box"] == {"top": 0.1, "left": 0.1, "bottom": 0.15, "right": 0.9}
+    assert response.headers["cache-control"] == "no-store"
+    assert "kinsign_visitor" in response.cookies
+    assert sessions.store.runs_today(sessions._now().date().isoformat()) == 1
+
+
+def test_a_link_that_imitates_a_company_the_person_knows_is_flagged(make_app):
+    def reader(image, mime_type):
+        return {"lines": [{"text": "See hudsonpowerr.example", "box_2d": [1, 1, 9, 9]}],
+                "kind": "letter", "risk": "none_seen", "reasons": []}
+
+    make_app(photo_reader=reader)
+
+    body = post(new_client(), "/api/photo-check", PHOTO).json()
+
+    assert body["links"][0]["imitates"] == "hudsonpower.example"
+    assert body["verdict"] == "likely_scam"
+
+
+def test_a_file_that_is_not_the_stated_photo_is_refused(make_app):
+    make_app()
+    response = post(new_client(), "/api/photo-check", {**PHOTO, "mime_type": "image/png"})
+    assert response.status_code == 422
+    assert response.json() == {"detail": "That file is not a JPEG, PNG or WEBP photo."}
+
+
+def test_a_photo_the_model_cannot_read_is_503(make_app):
+    make_app(photo_reader=unreadable_photo)
+    client = new_client()
+
+    failed = post(client, "/api/photo-check", PHOTO)
+    assert failed.status_code == 503
+    assert failed.json() == {"detail": "The photo could not be read just now. Please try again."}
+
+    with_qr = post(client, "/api/photo-check", {**PHOTO, "qr_links": ["https://pay.example/x"]})
+    assert with_qr.status_code == 200 and with_qr.json()["gemini_read_it"] is False
+
+
+def test_the_daily_limit_holds_before_the_model_is_called(make_app):
+    calls = []
+
+    def reader(image, mime_type):
+        calls.append(1)
+        return read_photo(image, mime_type)
+
+    make_app(settings=Settings(runs_per_visitor_per_day=1), photo_reader=reader)
+    client = new_client()
+    assert post(client, "/api/photo-check", PHOTO).status_code == 200
+
+    refused = post(client, "/api/photo-check", PHOTO)
+
+    assert refused.status_code == 429 and "limit" in refused.json()["detail"]
+    assert len(calls) == 1
+
+
+def test_only_the_photo_check_takes_a_large_body(make_app):
+    make_app()
+    client = new_client()
+    large = base64.b64encode(b"\xff\xd8\xff" + b"0" * 75_000).decode()
+    assert len(large) > 100_000 - 1
+
+    assert post(client, "/api/photo-check", {**PHOTO, "image": large}).status_code == 200
+    assert post(client, "/api/runs", {"request": large}).status_code == 413
+    too_large = "0" * server.photo_check.MAX_BODY_BYTES
+    assert post(client, "/api/photo-check", {**PHOTO, "image": too_large}).status_code == 413

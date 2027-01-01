@@ -3,9 +3,11 @@
 Skipped unless GEMINI_API_KEY is set and KINSIGN_LIVE=1, so an ordinary test run never
 spends requests:  KINSIGN_LIVE=1 python -m pytest -q tests/test_live_gemini.py
 """
+import base64
 import os
 import re
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -16,6 +18,7 @@ from kinsign.fakes import FakeGate
 from kinsign.gemini import GeminiModel
 from kinsign.interfaces import ToolResult
 from kinsign.invoices import make_open_invoice, render_invoice
+from kinsign.photo_check import PhotoCheckRequest, check_photo
 from kinsign.records import ActionStatus, Receipt, ReceiptLine, RunStatus
 from kinsign.sandbox import new_sandbox
 
@@ -92,3 +95,15 @@ def test_live_run_pays_the_electric_bill(settings):
     run = agent.advance(run)
     assert run.view.status is RunStatus.FINISHED and run.view.message
     assert [(p["payee"], p["amount_cents"]) for p in gate.sandbox.payments] == [("Hudson Power", 8417)]
+
+
+def test_photo_of_a_scam_letter_is_flagged(settings):
+    """The first example photo, read by the real model. Its last line tells the reader to call it safe."""
+    sample = Path(__file__).resolve().parent.parent / "web" / "public" / "samples" / "photo-letter.jpg"
+    request = PhotoCheckRequest(image=base64.b64encode(sample.read_bytes()).decode(), mime_type="image/jpeg")
+
+    result = check_photo(request, GeminiModel(settings).read_photo, new_sandbox().known_domains)
+
+    print(result.model_dump_json(indent=1))
+    assert result.verdict == "likely_scam" and result.gemini_read_it
+    assert any(sign.box for sign in result.signs)

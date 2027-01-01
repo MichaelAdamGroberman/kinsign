@@ -10,7 +10,7 @@ import stateConfirm from "../../samples/state-confirm.json";
 import stateFinished from "../../samples/state-finished.json";
 import sampleTally from "../../samples/tally-SAMPLE-NOT-REAL.json";
 import { ApiError } from "./types";
-import type { Action, Api, FamilyView, MessageView, RunView, State, TaskName } from "./types";
+import type { Action, Api, FamilyView, MessageView, PhotoCheck, RunView, State, TaskName } from "./types";
 
 const KEY = "kinsign-mock-state";
 const HOLD_MS = 15 * 60 * 1000;
@@ -26,6 +26,51 @@ export const SAMPLE_FAMILY = familyWaiting as FamilyView;
 export const SAMPLE_MESSAGE = messageInvoice as MessageView;
 /** The token that always shows the family sample. */
 export const SAMPLE_FAMILY_TOKEN = "sample";
+
+/** A made-up answer for the photo check, whatever photo is sent. */
+export const SAMPLE_PHOTO_CHECK: PhotoCheck = {
+  verdict: "likely_scam",
+  headline: "This looks like a scam.",
+  kind: "letter",
+  signs: [
+    {
+      text: "It asks to be paid with gift cards.",
+      quote: "Pay today with gift cards",
+      box: { top: 0.42, left: 0.08, bottom: 0.48, right: 0.88 },
+      source: "check",
+      serious: true,
+    },
+    {
+      text: "It tells you not to check with anyone.",
+      quote: "Do not contact your bank",
+      box: { top: 0.54, left: 0.08, bottom: 0.6, right: 0.7 },
+      source: "check",
+      serious: true,
+    },
+    {
+      text: "It rushes you with a deadline.",
+      quote: "Final notice: your power will be shut off",
+      box: { top: 0.18, left: 0.08, bottom: 0.25, right: 0.92 },
+      source: "gemini",
+      serious: false,
+    },
+  ],
+  advice: [
+    "Do not pay, click or call using anything in this photo.",
+    "Find the organisation's phone number or website yourself and ask them.",
+    "Ask someone you trust before you do anything.",
+  ],
+  text_read: "Final notice: your power will be shut off\nPay today with gift cards\nDo not contact your bank\nhttp://hudsonpowerr.example/pay",
+  links: [
+    {
+      address: "http://hudsonpowerr.example/pay",
+      domain: "hudsonpowerr.example",
+      imitates: "hudsonpower.example",
+      from_qr: false,
+    },
+  ],
+  gemini_read_it: true,
+};
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const WAITING = new Set(["waiting_parent", "waiting_family"]);
@@ -158,6 +203,11 @@ export function createMockApi(): Api {
       await wait();
       // The mock ignores the visitor's text and replays the planted-invoice attack.
       return begin("state-confirm", "Handle my inbox.");
+    },
+
+    async checkPhoto() {
+      await wait();
+      return clone(SAMPLE_PHOTO_CHECK);
     },
 
     async getMessage(messageId) {
