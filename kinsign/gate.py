@@ -22,6 +22,7 @@ from .receipts import build_question, build_receipt, narrate, summary
 from .records import WAITING, Action, ActionStatus
 from .registry import Tool, all_tools
 from .sandbox import Sandbox
+from .scam_signs import scam_signs
 from .trace import Ref, RunEvidence, entry_source, trace_with_refs
 
 _LEVELS = tuple(Level)  # mildest first
@@ -73,6 +74,14 @@ def _clean(text: str) -> str:
 
 def _denied(reason: str) -> Rating:
     return Rating(Level.DENIED, Decision.DENY, (reason,))
+
+
+def _signs(call: ToolCall, sandbox: Sandbox, message_ids: list[str]) -> list[str]:
+    """Scam warnings for the receipt. A failure here must never stop the hold."""
+    try:
+        return [_clean(sign) for sign in scam_signs(call, sandbox, message_ids)]
+    except Exception:
+        return []
 
 
 def _message_ids(refs: Mapping[str, Ref]) -> list[str]:
@@ -164,6 +173,7 @@ class SignoffGate:
         if rating.decision not in (Decision.RUN, Decision.DENY):
             try:
                 receipt = build_receipt(call, self.sandbox, rating, origins, refs)
+                receipt.warnings.extend(_signs(call, self.sandbox, _message_ids(refs)))
                 if rating.decision in _CONFIRMS:
                     question, answer = build_question(call, self.sandbox, self._rng)
                     if answer not in question.options:
