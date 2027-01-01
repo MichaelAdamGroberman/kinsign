@@ -30,6 +30,7 @@ _ERRORS = {
 
 COOKIE = "kinsign_visitor"
 MAX_BODY_BYTES = 16 * 1024
+PUBLISHED_RESULTS = Path(__file__).resolve().parent / "published_results.json"
 DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
@@ -220,11 +221,13 @@ def get_tally() -> api.Tally:
 @app.get("/api/results", operation_id="getResults", responses={404: _ERRORS[404]})
 def get_results() -> api.Results:
     # The measured results, once a full run has written them. Never a placeholder.
-    path = Path(_sessions().settings.data_dir) / "results.json"
-    try:
-        return api.Results.model_validate(json.loads(path.read_text()))
-    except (OSError, ValueError, ValidationError):
-        raise HTTPException(404, "No results have been measured yet.") from None
+    # A run written to the data folder wins; otherwise the run published with the code is shown.
+    for path in (Path(_sessions().settings.data_dir) / "results.json", PUBLISHED_RESULTS):
+        try:
+            return api.Results.model_validate(json.loads(path.read_text()))
+        except (OSError, ValueError, ValidationError):
+            continue
+    raise HTTPException(404, "No results have been measured yet.")
 
 
 @app.get("/healthz", include_in_schema=False)
