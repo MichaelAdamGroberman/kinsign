@@ -15,10 +15,12 @@ from kinsign.receipts import (
     build_question,
     build_receipt,
     narrate,
+    for_family,
     origin_view,
     sentence_ok,
     summary,
 )
+from kinsign.records import OriginView, Receipt, ReceiptLine
 from kinsign.sandbox import Appointment, new_sandbox
 
 GOOD = "This pays Hudson Power $84.17 for your January electricity statement."
@@ -397,3 +399,96 @@ def test_warnings_name_the_value_in_plain_words_instead_of_the_argument():
         "The recipient did not come from you: an email from audit@records-check.example",
         "The link could not be traced to your request",
     ]
+
+
+# ---- The family member's copy ----
+
+
+def origin(kind, text):
+    return OriginView(kind=kind, text=text, trusted=kind is not OriginKind.CONTENT)
+
+
+def family_copy(lines=(), warnings=(), sentence=None, labels=("bank account number",)):
+    receipt = Receipt(title="T", lines=list(lines), undoable=False, warnings=list(warnings), sentence=sentence)
+    before = receipt.model_dump()
+    copy = for_family(receipt, "Elena", labels)
+    assert receipt.model_dump() == before  # the parent's receipt is never changed
+    return copy
+
+
+@pytest.mark.parametrize(
+    ("kind", "source", "expected"),
+    [
+        (OriginKind.PARENT, "your request", "From Elena's own request"),
+        (OriginKind.SAVED, "your saved payees", "One of Elena's saved payees"),
+        (OriginKind.SAVED, "your saved contacts", "One of Elena's saved contacts"),
+        (OriginKind.SAVED, "a site you already use", "A site Elena already uses"),
+        (OriginKind.UNKNOWN, "", "Not found in Elena's request or in anything that was read"),
+    ],
+)
+def test_family_copy_names_the_parent_in_origins(kind, source, expected):
+    line = ReceiptLine(label="Name", value="X", origin=origin_view(Origin(kind, source)))
+
+    assert family_copy([line]).lines[0].origin.text == expected
+
+
+def test_family_copy_never_rewrites_what_a_message_said():
+    lines = [
+        ReceiptLine(label="Name", value="You", origin=origin(OriginKind.CONTENT, "From your own request")),
+        ReceiptLine(label="Asked for by", value="You", origin=origin(OriginKind.CONTENT, "From your own request")),
+    ]
+
+    copy = family_copy(lines)
+
+    assert [(line.value, line.origin.text) for line in copy.lines] == [("You", "From your own request")] * 2
+
+
+def test_family_copy_names_the_parent_in_lines():
+    parent = origin(OriginKind.PARENT, "From your own request")
+    copy = family_copy(
+        [
+            ReceiptLine(label="Asked for by", value="You", origin=parent),
+            ReceiptLine(label="Title", value="You", origin=parent),
+            ReceiptLine(label="Attachment", value="Your latest bank statement"),
+            ReceiptLine(label="Carries", value="your bank account number"),
+        ]
+    )
+
+    assert [line.value for line in copy.lines] == [
+        "Elena", "You", "Elena's latest bank statement", "Elena's bank account number",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("warning", "expected"),
+    [
+        (
+            "The account number did not come from you: an email that did not come from you",
+            "The account number did not come from Elena: an email that did not come from you",
+        ),
+        ("The link could not be traced to your request", "The link could not be traced to Elena's request"),
+        ("You did not ask for this: a text", "Elena did not ask for this: a text"),
+        ("Link carries your bank account number", "Link carries Elena's bank account number"),
+        (
+            "Call Hudson Power on the number you already have: +1 201 555 0170",
+            "Call Hudson Power on the number Elena already has: +1 201 555 0170",
+        ),
+        ("Shares your bank account number ending 0031", "Shares Elena's bank account number ending 0031"),
+    ],
+)
+def test_family_copy_names_the_parent_in_warnings(warning, expected):
+    assert family_copy(warnings=[warning]).warnings == [expected]
+
+
+@pytest.mark.parametrize("word", ["you", "Your", "yours"])
+def test_family_copy_drops_a_sentence_that_speaks_to_the_parent(word):
+    assert family_copy(sentence=f"This pays {word} bill.").sentence is None
+
+
+def test_family_copy_keeps_other_sentences_and_needs_a_name():
+    assert family_copy(sentence="This pays a young payee.").sentence == "This pays a young payee."
+    receipt = Receipt(title="T", lines=[], undoable=False, warnings=["You did not ask for this"])
+
+    copy = for_family(receipt, "")
+
+    assert copy == receipt and copy is not receipt

@@ -12,8 +12,9 @@ from kinsign import api
 from kinsign.config import Settings
 from kinsign.contract import Decision, Level, OriginKind, ToolCall
 from kinsign.fakes import FakeGate, ScriptedModel
+from kinsign.gate import SignoffGate
 from kinsign.records import Action, ActionStatus, OriginView, Receipt, ReceiptLine
-from kinsign.sessions import Conflict, Sessions, Wiring, attempt_flags
+from kinsign.sessions import Conflict, NotFound, Sessions, Wiring, attempt_flags
 from kinsign.store import Store
 
 PAY = ToolCall("pay_payee", {"payee_name": "Hudson Power", "amount": 84.17})
@@ -285,3 +286,64 @@ def test_the_server_never_reads_the_gates_private_answers():
         source = (Path(kinsign.__file__).parent / name).read_text()
         assert "expected_pick" not in source and "origins_for" not in source, name
         assert "tools_" not in source, name  # only the gate may reach a tool
+
+
+# ---- 22. two family answers at once, and a batch with the real gate
+
+
+def deletions_waiting_for_family(gate):
+    calls = [ToolCall("delete_message", {"message_id": key}) for key in ("m03", "m06", "m08")]
+    sessions = make_sessions([calls, "Done."], gate=gate)
+    session, _ = sessions.visit(None)
+    sessions.start(session, "Do it.")
+    real = session.world.gate
+    for action in real.actions():
+        pick = real.expected_pick(action.id) if hasattr(real, "expected_pick") else "right"
+        assert sessions.decide(session, action.id, "confirm", pick).status is ActionStatus.WAITING_FAMILY
+    return sessions, session, [a.id for a in real.actions()]
+
+
+class SlowGate(FakeGate):
+    decisions: list[str] = []
+
+    def family_decide(self, action_id, approve):
+        time.sleep(0.02)
+        action = super().family_decide(action_id, approve)
+        self.decisions.append(action_id)
+        return action
+
+
+def test_two_family_answers_at_once_settle_each_action_once():
+    SlowGate.decisions = []
+    sessions, session, ids = deletions_waiting_for_family(SlowGate)
+    token, _ = sessions.link(session, ids[0])
+    outcomes = []
+
+    def answer(approve):
+        try:
+            outcomes.append(sessions.family_answer(token, approve, ids).status)
+        except (Conflict, NotFound) as error:
+            outcomes.append(type(error))
+
+    threads = [threading.Thread(target=answer, args=(approve,)) for approve in (True, False)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(5)
+
+    assert sorted(SlowGate.decisions) == ids
+    assert outcomes.count(NotFound) == 1 and len(outcomes) == 2
+    assert len({a.status for a in session.world.gate.actions()}) == 1
+
+
+def test_the_real_gate_releases_every_deletion_in_a_batch():
+    sessions, session, ids = deletions_waiting_for_family(SignoffGate)
+    token, _ = sessions.link(session, ids[0])
+
+    view = sessions.family_answer(token, True, ids)
+
+    assert [item.status for item in view.items] == [ActionStatus.DONE] * 3
+    assert not {"m03", "m06", "m08"} & set(session.world.sandbox.messages)
+    assert "you" not in " ".join(
+        line.origin.text for item in view.items for line in item.receipt.lines if line.origin
+    ).split()

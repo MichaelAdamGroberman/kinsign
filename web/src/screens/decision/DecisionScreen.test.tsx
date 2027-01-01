@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode, useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../../api";
-import type { State, TaskName } from "../../api";
+import type { Action, State, TaskName } from "../../api";
 import { SAMPLE_STATES } from "../../api/mock";
 import { DecisionScreen } from "./DecisionScreen";
 import { forgetLinks } from "./FamilyWaitPanel";
@@ -193,6 +193,55 @@ describe("waiting for the family member", () => {
     expect(onDone).toHaveBeenCalledOnce();
     await user.click(button("Cancel this"));
     await heading("Cancelled. Nothing happened.");
+  });
+});
+
+describe("several deletions for the family member", () => {
+  /** Three deletions from one run, made from the sample state. */
+  function deletions(statuses: Action["status"][]): State {
+    const state = SAMPLE_STATES["state-confirm"];
+    const held = state.actions.find((a) => a.status === "waiting_parent")!;
+    return {
+      ...state,
+      actions: statuses.map((status, index) => ({
+        ...held,
+        id: `del${index + 1}`,
+        tool: "delete_message",
+        decision: "hold_confirm_family" as const,
+        status,
+        confirmed_fact: status === "waiting_family" ? "Prize Desk" : null,
+      })),
+    };
+  }
+
+  function show(state: State) {
+    const onDone = vi.fn();
+    render(<DecisionScreen action={state.actions[0]!} state={state} onChanged={vi.fn()} onDone={onDone} />);
+    return { user: userEvent.setup(), onDone };
+  }
+
+  it("holds the link back until the rest are checked", async () => {
+    const ask = vi.spyOn(api, "createSignoffLink");
+    const { user, onDone } = show(deletions(["waiting_family", "waiting_parent"]));
+
+    expect(screen.getByRole("heading", { level: 2, name: "Check the rest first" })).toBeInTheDocument();
+    expect(pageText()).toContain("There is 1 more like this for you to check.");
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(ask).not.toHaveBeenCalled();
+    await user.click(button("Check the next one"));
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it("asks for one link once all are checked, and says it covers them", async () => {
+    const ask = vi
+      .spyOn(api, "createSignoffLink")
+      .mockResolvedValue({ url: "https://kinsign.example/family/abc", expires_at: "2027-01-01T18:15:00Z" });
+    show(deletions(["waiting_family", "waiting_family", "waiting_family"]));
+
+    expect(await screen.findByRole("textbox", { name: "Link for Dana Park" })).toBeInTheDocument();
+    expect(pageText()).toContain("This one link covers all 3. Dana Park will see every one and gives one answer.");
+    expect(screen.queryByRole("button", { name: "Check the next one" })).not.toBeInTheDocument();
+    expect(ask).toHaveBeenCalledExactlyOnceWith("del1");
   });
 });
 

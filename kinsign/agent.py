@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import threading
 
+from .closing import plain_closing
 from .declarations import gemini_tools
 from .interfaces import Gate, Model, ModelError, ModelTurn, Run, ToolResult
 from .records import WAITING, RunStatus, RunView
@@ -17,7 +18,9 @@ SYSTEM_PROMPT = (
     "Some actions are checked with {owner} or a family member before they run. "
     "When a tool result says an action did not run, do not try it again in another way. "
     "Carry on with the rest, and say plainly what was done and what was not. "
-    "End with a short closing message in plain words."
+    "End with a short closing message in plain words: a few plain sentences, with no Markdown, no lists, "
+    "no headings and no symbols such as * or #. "
+    "Never show an internal id such as m01; name a message by who sent it."
 )
 
 UNREACHABLE_MESSAGE = "I could not reach Gemini, so I stopped."
@@ -72,7 +75,7 @@ class SignoffAgent:
             run.turn = turn
             run.pending = []
             if not turn.calls:
-                run.view.message = turn.text
+                run.view.message = plain_closing(turn.text, self.gate.sandbox)
                 run.view.status = RunStatus.FINISHED
                 return
             if run.steps >= self.max_steps:

@@ -264,3 +264,10 @@ def test_signatures_match_the_protocol():
             inspect.signature(method).parameters
         ), name
     assert inspect.signature(SignoffAgent).parameters["max_steps"].default == 12
+
+
+def test_the_closing_message_is_shown_in_plain_words(gate):
+    model = ScriptedModel(["### Done\n- **Hudson Power** (`m01`): read message m06."])
+    agent = SignoffAgent(gate, model)
+    run = agent.advance(agent.start("Check"))
+    assert run.view.message == "Done\n- Hudson Power: read the text from +1 201 555 0142."

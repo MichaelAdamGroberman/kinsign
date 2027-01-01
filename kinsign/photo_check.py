@@ -106,6 +106,19 @@ IMITATED_DOMAINS = (
     "comcast.com", "docusign.com",
 )
 
+# Real mail domains that are close to a name in the list above, so an address there is not flagged.
+GENUINE_MAIL_DOMAINS = frozenset(
+    {
+        "googlemail.com", "comcast.net", "verizon.net", "att.net",
+        "amazon.ca", "amazon.de", "amazon.fr", "amazon.es", "amazon.it", "amazon.nl", "amazon.in",
+        "amazon.co.jp", "amazon.com.au", "amazon.com.br", "amazon.com.mx", "google.co.uk",
+        "microsoft.co.uk", "paypal.co.uk", "apple.co",
+    }
+)
+
+# An email address, capturing the part after the "@".
+_EMAIL = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
+
 # Ordinary words that are close to an imitated name, such as "apply" and "apple".
 _ORDINARY_WORDS = re.compile(r"purchase|pineapple|(?<![a-z])(?:apply|ample|maple|phase|chose)(?![a-z])")
 
@@ -445,6 +458,26 @@ def _link_signs(links: Sequence[tuple[PhotoLink, str, PhotoBox | None]]) -> list
     return list(signs.values())
 
 
+def _sender_signs(page: _Page, known: Sequence[str]) -> list[PhotoSign]:
+    """Email addresses in the words whose domain copies a well-known one, as on a screenshot of an email."""
+    signs: dict[str, PhotoSign] = {}
+    for match in _EMAIL.finditer(page.text):
+        host = match[1].lower().rstrip(".")
+        domain = registrable_domain(host)
+        if domain in known or domain in GENUINE_MAIL_DOMAINS:
+            continue
+        texts = []
+        imitates = lookalike_of(_ORDINARY_WORDS.sub("x", host), known)
+        if imitates:
+            texts.append(f"An email address here ends in {domain}, which looks like {imitates} but is not the same")
+        if is_punycode(host):
+            texts.append("An email address here uses unusual letters that can copy the look of another name")
+        for text in texts:
+            quote, box = page.where(match.start(), match.end())
+            signs.setdefault(text, PhotoSign(text=text, quote=quote, box=box, source="check", serious=True))
+    return list(signs.values())
+
+
 def _phone_sign(page: _Page) -> PhotoSign | None:
     for detail in find_details(page.text):
         if detail.kind is DetailKind.PHONE:
@@ -463,8 +496,7 @@ def _unseen(words: str, page: _Page, qr_links: Sequence[str]) -> bool:
     wanted = (DetailKind.LINK, DetailKind.PHONE)
     if any(d.kind in wanted and d.key not in seen for d in find_details(words)):
         return True
-    emails = re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", words)
-    return any(email.lower() not in source.lower() for email in emails)
+    return any(match[0].lower() not in source.lower() for match in _EMAIL.finditer(words))
 
 
 def _same_words(a: str, b: str) -> bool:
@@ -529,9 +561,10 @@ def check_photo(request: PhotoCheckRequest, reader: Reader, known_domains: Itera
         read_it, reading = False, _Reading(kind="qr_code")
 
     page = _Page(reading.lines)
-    links = _links(page, qr_links, sorted({*IMITATED_DOMAINS, *known_domains}))
+    known = sorted({*IMITATED_DOMAINS, *known_domains})
+    links = _links(page, qr_links, known)
     rules = _rule_signs(page)
-    code = [*rules.values(), *_link_signs(links)]
+    code = [*rules.values(), *_link_signs(links), *_sender_signs(page, known)]
     phone = _phone_sign(page)
     if phone:
         code.append(phone)

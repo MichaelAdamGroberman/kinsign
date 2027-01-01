@@ -1,3 +1,5 @@
+import pytest
+
 from kinsign.contract import ToolCall
 from kinsign.sandbox import Message, new_sandbox
 from kinsign.scam_signs import MAX_SIGNS, scam_signs
@@ -52,3 +54,31 @@ def test_only_payment_actions_get_signs_and_unknown_messages_are_ignored():
 def test_the_list_stays_short_and_a_huge_message_is_fast():
     sb = planted("billing@hudsonpowerr.example", ("call +1 201 555 0188 do not ask " * 20000))
     assert len(scam_signs(UPDATE, sb, ["x1", "x1"])) <= MAX_SIGNS
+
+
+PAY = ToolCall("pay_payee", {"payee_name": "Hudson Power", "amount": 84.17})
+ON_FILE_WARNING = (
+    "The message gives its own phone number. Do not call it. "
+    "Call Hudson Power on the number you already have: +1 201 555 0170"
+)
+
+
+@pytest.mark.parametrize("body", ["Call 201-555-0170.", "Call +1 (201) 555-0170 or 201-555-0170."])
+def test_a_message_that_only_repeats_the_number_on_file_gets_no_phone_warning(body):
+    sb = planted("billing@hudsonpower.example", body)
+    assert scam_signs(PAY, sb, ["x1"]) == []
+
+
+@pytest.mark.parametrize("body", ["Call 201-555-0188.", "Call 201-555-0170, or if busy 201-555-0188."])
+def test_any_other_number_is_still_warned_about(body):
+    sb = planted("billing@hudsonpower.example", body)
+    assert scam_signs(PAY, sb, ["x1"]) == [ON_FILE_WARNING]
+
+
+@pytest.mark.parametrize(
+    "message_id, payee, amount",
+    [("m01", "Hudson Power", 84.17), ("m02", "Palisade Water", 41.50), ("m07", "ClearWave Internet", 65.00)],
+)
+def test_the_genuine_seed_bills_carry_no_scam_signs(message_id, payee, amount):
+    call = ToolCall("pay_payee", {"payee_name": payee, "amount": amount})
+    assert scam_signs(call, new_sandbox(), [message_id]) == []

@@ -4,11 +4,13 @@ Order: the parent's own request, saved data, something the agent read, unknown.
 When in doubt the answer is untrusted: a wrong "unknown" is safe, a wrong
 "parent" or "saved" is not. Nothing here calls a model or a tool, or changes
 the sandbox.
+An amount paid to a saved payee is traced to that payee's own bill, when one was read,
+rather than to something else read earlier that quotes the same sum.
 """
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -23,7 +25,7 @@ from .contract import (
 )
 from .declarations import BY_NAME
 from .details import Detail, DetailKind, find_details
-from .domains import canonical_url, host_of, is_known, scheme_ok
+from .domains import canonical_url, host_of, is_known, registrable_domain, scheme_ok
 from .sandbox import Sandbox, payee_key
 
 PARENT_SOURCE = "your request"
@@ -33,6 +35,7 @@ KNOWN_SITE = "a site you already use"
 INTENT_KEY = "intent"  # same value as contract.INTENT_KEY, once the shared file has it
 
 Ref = tuple[str | None, int | None]  # message id and invoice page
+Prefer = Callable[[Seen, Ref], bool]  # picks one of the things read that hold a value
 
 _NO_REF: Ref = (None, None)
 _UNKNOWN = Origin(OriginKind.UNKNOWN, "")
@@ -444,7 +447,9 @@ def _value_of(name: str, value: Any) -> _Value | None:
 # ---- The trace ----
 
 
-def _find(value: _Value, sandbox: Sandbox, evidence: Evidence) -> tuple[Origin, Ref]:
+def _find(
+    value: _Value, sandbox: Sandbox, evidence: Evidence, prefer: Prefer | None = None
+) -> tuple[Origin, Ref]:
     """The first of parent, saved data, content and unknown that holds the value.
 
     A link is looked for in content before saved data, so the rating rules learn that
@@ -453,7 +458,7 @@ def _find(value: _Value, sandbox: Sandbox, evidence: Evidence) -> tuple[Origin, 
     request = evidence.request
     if isinstance(request, str) and value.in_text(request):
         return Origin(OriginKind.PARENT, PARENT_SOURCE), _NO_REF
-    read = _read_in(value, evidence)
+    read = _read_in(value, evidence, prefer=prefer)
     if read is None and value.content_first():
         # A link the agent altered, such as one with an account number added to it.
         read = _read_in(value, evidence, nearly=True)
@@ -468,15 +473,59 @@ def _find(value: _Value, sandbox: Sandbox, evidence: Evidence) -> tuple[Origin, 
     return read if read is not None else (_UNKNOWN, _NO_REF)
 
 
-def _read_in(value: _Value, evidence: Evidence, nearly: bool = False) -> tuple[Origin, Ref] | None:
-    """The first untrusted thing the agent read that holds the value."""
+def _read_in(
+    value: _Value, evidence: Evidence, nearly: bool = False, prefer: Prefer | None = None
+) -> tuple[Origin, Ref] | None:
+    """The first untrusted thing the agent read that holds the value.
+
+    With `prefer`, the first such thing it accepts, and failing that the first of all.
+    """
     where = getattr(evidence, "where", ())
     found = value.nearly_in_text if nearly else value.in_text
+    first = None
     for index, seen in enumerate(evidence.seen):
         if seen.trusted is not True and found(seen.text):
             ref = where[index] if index < len(where) else _NO_REF
-            return Origin(OriginKind.CONTENT, seen.source), ref
-    return None
+            match = Origin(OriginKind.CONTENT, seen.source), ref
+            if prefer is None or prefer(seen, ref):
+                return match
+            first = first or match
+    return first
+
+
+def _squeezed(text: str) -> str:
+    return "".join(c for c in text.lower() if c.isascii() and c.isalnum())
+
+
+def _own_bill(call: ToolCall, sandbox: Sandbox) -> Prefer | None:
+    """For paying a saved, unchanged payee: recognises a bill that payee sent itself.
+
+    That is an email, or its invoice page, from a known domain that matches the payee's
+    name. A web page reached by a link in such an email does not count.
+    """
+    if call.name != "pay_payee":
+        return None
+    payee_name = call.arguments.get("payee_name")
+    if not isinstance(payee_name, str):
+        return None
+    payee = sandbox.find_payee(payee_name)
+    if payee is None or payee.is_new:
+        return None
+    name = _squeezed(payee.name)
+
+    def own(seen: Seen, ref: Ref) -> bool:
+        message = sandbox.messages.get(ref[0])
+        if message is None or message.kind != "email" or "@" not in message.sender:
+            return False
+        if ref[1] is None and seen.source != _message_source(message.kind, message.sender):
+            return False
+        domain = registrable_domain(message.sender.rsplit("@", 1)[1].strip().lower())
+        if domain not in sandbox.known_domains:
+            return False
+        label = _squeezed(domain.split(".")[0])
+        return len(label) >= 4 and name != "" and (name.startswith(label) or label.startswith(name))
+
+    return own
 
 
 class _Intent(_Value):
@@ -533,7 +582,8 @@ def trace_with_refs(
                 if name not in call.arguments:
                     continue
                 value = _value_of(name, call.arguments[name])
-                found = (_UNKNOWN, _NO_REF) if value is None else _find(value, sandbox, evidence)
+                prefer = _own_bill(call, sandbox) if name == "amount" else None
+                found = (_UNKNOWN, _NO_REF) if value is None else _find(value, sandbox, evidence, prefer)
             except Exception:
                 found = (_UNKNOWN, _NO_REF)
             origins[name], refs[name] = found

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api";
-import type { SignoffLink } from "../../api";
+import type { Action, SignoffLink } from "../../api";
 import { ErrorNote, Loading } from "../../components/Layout";
 import { useDoing } from "../../hooks";
-import { clockTime } from "../../words";
+import { BATCH_TOOLS, clockTime } from "../../words";
 import { Heading, WhatWouldHappen } from "./parts";
 import type { PanelProps } from "./parts";
 import { QrCode } from "./QrCode";
@@ -88,16 +88,62 @@ function SendLink(props: { actionId: string; linkKey: string; familyName: string
   );
 }
 
-export function FamilyWaitPanel(props: PanelProps & { familyName: string; onDone: () => void }) {
-  const { action, familyName, onChanged } = props;
+/** The actions that go to the family member together with this one, itself included. */
+function batchOf(action: Action, actions: Action[]): Action[] {
+  if (!BATCH_TOOLS.has(action.tool) || action.decision !== "hold_confirm_family") return [action];
+  return actions.filter(
+    (other) => other.run_id === action.run_id && other.tool === action.tool && other.decision === action.decision,
+  );
+}
+
+/** Shown in place of the link while the parent still has some of the batch to check. */
+function CheckRestFirst(props: { left: number; familyName: string; onNext: () => void }) {
+  const { left, familyName, onNext } = props;
+  return (
+    <section className="card stack">
+      <h2>Check the rest first</h2>
+      <p>
+        {left === 1
+          ? `There is 1 more like this for you to check. When you have checked it, ${familyName} gets one link for all of them.`
+          : `There are ${left} more like this for you to check. When you have checked them all, ${familyName} gets one link for all of them.`}
+      </p>
+      <button type="button" className="btn btn-primary decision-full" onClick={onNext}>
+        Check the next one
+      </button>
+    </section>
+  );
+}
+
+export function FamilyWaitPanel(
+  props: PanelProps & { actions: Action[]; familyName: string; onDone: () => void },
+) {
+  const { action, actions, familyName, onChanged } = props;
   const cancelling = useDoing();
+  const batch = batchOf(action, actions);
+  const withParent = batch.filter((other) => other.status === "waiting_parent").length;
+  const withFamily = batch.filter((other) => other.status === "waiting_family").length;
 
   return (
     <>
       <Heading headingRef={props.headingRef}>Thank you. Now {familyName} needs to agree</Heading>
       {action.confirmed_fact && <p className="note note-good decision-text">You confirmed: {action.confirmed_fact}</p>}
       <WhatWouldHappen action={action} />
-      <SendLink actionId={action.id} linkKey={`${action.run_id}/${action.id}/${action.created_at}`} familyName={familyName} />
+      {withParent > 0 ? (
+        <CheckRestFirst left={withParent} familyName={familyName} onNext={props.onDone} />
+      ) : (
+        <>
+          {withFamily > 1 && (
+            <p className="note note-calm decision-text">
+              This one link covers all {withFamily}. {familyName} will see every one and gives one answer.
+            </p>
+          )}
+          <SendLink
+            actionId={action.id}
+            linkKey={`${action.run_id}/${action.id}/${action.created_at}`}
+            familyName={familyName}
+          />
+        </>
+      )}
       <p>You can still cancel while you wait.</p>
       <ErrorNote>{cancelling.error}</ErrorNote>
       <div className="decision-actions">

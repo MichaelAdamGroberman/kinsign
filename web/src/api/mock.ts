@@ -165,6 +165,16 @@ function familyView(state: State, token: string): FamilyView {
     confirmed_fact: action.confirmed_fact ?? "",
     expires_at: action.expires_at ?? null,
     outcome: action.outcome ?? "",
+    items: [
+      {
+        id: action.id,
+        status: action.status,
+        receipt: action.receipt,
+        confirmed_fact: action.confirmed_fact ?? "",
+        outcome: action.outcome ?? "",
+      },
+    ],
+    waiting_for_parent: 0,
   };
 }
 
@@ -294,11 +304,15 @@ export function createMockApi(): Api {
     async answerFamily(token, approve) {
       await wait();
       if (token === SAMPLE_FAMILY_TOKEN) {
+        const status = approve ? "done" : "declined_family";
+        const outcome = approve ? "You approved this, and it ran." : "You said no. Nothing was saved or paid.";
+        const sample = clone(SAMPLE_FAMILY);
         return {
-          ...clone(SAMPLE_FAMILY),
-          status: approve ? "done" : "declined_family",
+          ...sample,
+          status,
           expires_at: null,
-          outcome: approve ? "You approved this, and it ran." : "You said no. Nothing was saved or paid.",
+          outcome,
+          items: sample.items.map((item) => ({ ...item, status, outcome })),
         };
       }
       const state = load();

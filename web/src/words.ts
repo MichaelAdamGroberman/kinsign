@@ -33,6 +33,12 @@ export function statusWords(status: ActionStatus, familyName: string): string {
   }
 }
 
+/**
+ * Tools whose held actions share one family link and one answer.
+ * Keep the same as BATCH_TOOLS in kinsign/sessions.py.
+ */
+export const BATCH_TOOLS: ReadonlySet<string> = new Set(["delete_message"]);
+
 /** The actions that ran. Everything else did not change anything. */
 export const ran = (action: Action): boolean => action.status === "done";
 

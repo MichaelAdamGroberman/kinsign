@@ -20,6 +20,7 @@ from kinsign.contract import DECISION_FOR_LEVEL, Level, OriginKind, format_cents
 from kinsign.records import (  # noqa: E402
     Action, ActionStatus, FactQuestion, OriginView, Receipt, ReceiptLine, Record, RunStatus, RunView,
 )
+from kinsign.receipts import for_family  # noqa: E402
 from kinsign.sandbox import new_sandbox  # noqa: E402
 from kinsign.server import app  # noqa: E402
 
@@ -116,9 +117,17 @@ def samples() -> dict[str, Record]:
             "decided_at": NOW + timedelta(minutes=2), "outcome": "Dana Park said no. Nothing was saved or paid.",
         }
     )
+    shown = for_family(ADD_RECEIPT, "Elena")
     family = api.FamilyView(
-        parent_name="Elena Park", family_name="Dana Park", status=ActionStatus.WAITING_FAMILY, receipt=ADD_RECEIPT,
+        parent_name="Elena Park", family_name="Dana Park", status=ActionStatus.WAITING_FAMILY, receipt=shown,
         confirmed_fact="Hudson Power Billing", expires_at=LATER, outcome="",
+        items=[
+            api.FamilyItem(
+                id=ADD.id, status=ActionStatus.WAITING_FAMILY, receipt=shown,
+                confirmed_fact="Hudson Power Billing", outcome="",
+            )
+        ],
+        waiting_for_parent=0,
     )
     return {
         "contact-check": ContactDemo().view(),  # no adviser, so no made-up Gemini words are stored

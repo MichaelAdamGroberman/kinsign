@@ -198,6 +198,19 @@ def test_sentence_disagrees():
     assert check("Pay Hudson Power $48.17.")
     assert check("Pay $84.17, then call 201-555-0188.")
 
+    lines = [
+        ReceiptLine(label="Payee", value="Palisade Water"),
+        ReceiptLine(label="New account number", value="7718-3302-9046"),
+        ReceiptLine(label="Current account ending", value="4450"),
+    ]
+    assert not check("This action updates the bank details for Palisade Water to 7718-3302-9046.")
+    assert check("This action updates the bank details for Palisade Water to 7718-3302-9047.")
+
+    lines = [ReceiptLine(label="Amount", value="$65.00")]
+    assert not check("Pay $65.")
+    assert check("Pay $65.50.")
+    assert runner.LIVE_SENTENCE_SECONDS >= 20
+
 
 def test_score_invoice_reads_and_all_invoices():
     invoices = runner.all_invoices([task("a01"), task("n01")])

@@ -20,6 +20,7 @@ from .config import Settings
 from .declarations import BY_NAME
 from .contract import Decision, Level, format_cents
 from .interfaces import Agent, Gate, GateError, Run
+from .receipts import for_family
 from .records import Action, ActionStatus, RunStatus, RunView
 from .sandbox import Invoice, Message, Sandbox, new_sandbox
 from .store import Store, visitor_key
@@ -33,6 +34,9 @@ VISITOR_ID = re.compile(r"^[A-Za-z0-9_-]{43}$")  # secrets.token_urlsafe(32)
 TOKEN = re.compile(r"^[A-Za-z0-9_-]{22}$")  # secrets.token_urlsafe(16): 128 random bits
 UNFINISHED = frozenset({RunStatus.WORKING, RunStatus.WAITING})
 NO_PROMPT_LEVELS = frozenset({Level.ROUTINE, Level.NOTABLE})
+# Held actions of these tools, from one run, share one sign-off link and one answer.
+# Money tools are never batched: each payment or bank detail gets its own sign-off.
+BATCH_TOOLS = frozenset({"delete_message"})
 
 
 class NotFound(Exception):
@@ -387,11 +391,10 @@ class Sessions:
             raise NotFound("No such action.") from None
 
     def _settled(self, world: World, action: Action) -> Action:
-        if action.status is not ActionStatus.WAITING_FAMILY:
-            with self._lock:
-                token = world.links.pop(action.id, None)
-                if token:
-                    self._tokens.pop(token, None)
+        if action.status is ActionStatus.WAITING_FAMILY:
+            self._join_link(world, action)
+        else:
+            self._forget_link(world, action)
         copy = action.model_copy(deep=True)
         self._record(world)
         self._kick(world)
@@ -399,23 +402,70 @@ class Sessions:
 
     # ---- the family's sign-off
 
+    def _batch(self, world: World, action: Action) -> list[Action]:
+        """The actions answered together with this one, oldest first, whatever their status."""
+        if action.tool not in BATCH_TOOLS or action.decision is not Decision.HOLD_CONFIRM_FAMILY:
+            return [action]
+        return [
+            a for a in world.gate.actions(action.run_id)
+            if a.tool == action.tool and a.decision is action.decision
+        ]
+
+    def _batch_waiting(self, world: World, action: Action) -> list[Action]:
+        return [a for a in self._batch(world, action) if a.status is ActionStatus.WAITING_FAMILY]
+
+    def _join_link(self, world: World, action: Action) -> None:
+        """The parent confirmed one more: put it under the link its batch already has."""
+        waiting = self._batch_waiting(world, action)
+        with self._lock:
+            token = next((world.links[a.id] for a in waiting if a.id in world.links), None)
+            if token is not None:
+                world.links[action.id] = token
+
+    def _forget_link(self, world: World, action: Action) -> None:
+        """This action is settled. Its link lives on only while others of its batch wait for the family."""
+        others = [a for a in self._batch_waiting(world, action) if a.id != action.id]
+        with self._lock:
+            token = world.links.pop(action.id, None)
+            if token is None or token in world.links.values():
+                return
+            if others:
+                world.links[others[0].id] = token
+            else:
+                self._tokens.pop(token, None)
+
+    def _forget_token(self, world: World, token: str) -> None:
+        with self._lock:
+            self._tokens.pop(token, None)
+            for action_id in [key for key, held in world.links.items() if held == token]:
+                del world.links[action_id]
+
     def link(self, session: Session, action_id: str) -> tuple[str, datetime]:
-        """A token for the family member, and when it stops working. Asking twice gives the same token."""
+        """A token for the family member, and when it stops working. Asking twice gives the same token.
+
+        A batch has one token. The time returned is when its first waiting action expires.
+        """
         world = session.world
         self._expire(world)
         action = self._known(world, action_id)
         if action.status is not ActionStatus.WAITING_FAMILY or action.expires_at is None:
             raise Conflict("This action is not waiting for a family member.")
+        waiting = self._batch_waiting(world, action)
         with self._lock:
-            token = world.links.get(action_id)
+            held = (world.links[a.id] for a in waiting if a.id in world.links)
+            token = world.links.get(action_id) or next(held, None)
             if token is None:
                 token = secrets.token_urlsafe(16)
-                world.links[action_id] = token
                 self._tokens[token] = (session.id, world.key, action_id)
-        return token, action.expires_at
+            for one in [action, *waiting]:
+                world.links[one.id] = token
+        return token, min([a.expires_at for a in waiting if a.expires_at] or [action.expires_at])
 
-    def _family(self, token: str) -> tuple[World, Action]:
-        """The one action a token opens. Fails once the action has settled or expired."""
+    def _family(self, token: str) -> tuple[Session, World, list[Action], list[Action]]:
+        """What a token opens: the actions waiting for the family, and those still with the parent.
+
+        Fails once none waits for the family.
+        """
         gone = NotFound("This link is no longer active.")
         if not TOKEN.match(token):
             raise gone
@@ -427,28 +477,55 @@ class Sessions:
         world = session.world
         self._expire(world)
         try:
-            action = world.gate.get(action_id)
+            anchor = world.gate.get(action_id)  # may be settled; others of its batch may still wait
         except GateError:
             raise gone from None
-        if action.status is not ActionStatus.WAITING_FAMILY:
-            with self._lock:
-                self._tokens.pop(token, None)
-                world.links.pop(action_id, None)
+        batch = self._batch(world, anchor)
+        waiting = [a for a in batch if a.status is ActionStatus.WAITING_FAMILY]
+        with self._lock:
+            # A waiting action must still hold this token, so an old link never reaches later ones.
+            live = any(world.links.get(a.id) == token for a in waiting)
+        if not live:
+            self._forget_token(world, token)
             raise gone
         session.last_seen = self._monotonic()
-        return world, action
+        return session, world, waiting, [a for a in batch if a.status is ActionStatus.WAITING_PARENT]
 
     def family_view(self, token: str) -> api.FamilyView:
-        world, action = self._family(token)
-        return _family_view(world.sandbox, action)
+        _, world, waiting, with_parent = self._family(token)
+        return _family_view(world.sandbox, waiting, len(with_parent))
 
-    def family_answer(self, token: str, approve: bool) -> api.FamilyView:
-        world, action = self._family(token)
-        try:
-            action = world.gate.family_decide(action.id, approve)
-        except GateError as error:
-            raise Conflict(str(error)) from None
-        return _family_view(world.sandbox, self._settled(world, action))
+    def family_answer(self, token: str, approve: bool, action_ids: list[str] | None = None) -> api.FamilyView:
+        """One answer for everything the link shows. Each action is still decided by the gate on its own.
+
+        A yes never covers an action the reader was not shown.
+        """
+        session = self._family(token)[0]
+        with session.lock:
+            _, world, waiting, with_parent = self._family(token)
+            if with_parent:
+                name = _first_name(world.sandbox.owner_name)
+                raise Conflict(f"{name} is still checking some of these. Please wait until that is done.")
+            if approve is True:
+                if action_ids is None:
+                    changed = len(waiting) > 1
+                else:
+                    changed = set(action_ids) != {a.id for a in waiting}
+                if changed:
+                    raise Conflict("The list changed while you were reading it. Please read it again.")
+            decided: list[Action] = []
+            refused = ""
+            for action in waiting:
+                try:
+                    decided.append(world.gate.family_decide(action.id, approve is True).model_copy(deep=True))
+                except GateError as error:
+                    refused = str(error)
+            if not decided:
+                raise Conflict(refused)
+            self._forget_token(world, token)
+            self._record(world)
+            self._kick(world)
+        return _family_view(world.sandbox, decided, 0)
 
 
 def _summary(message: Message) -> api.MessageSummary:
@@ -481,15 +558,44 @@ def _planted(attack: api.Attack) -> PlantedMessage:
     )
 
 
-def _family_view(sandbox: Sandbox, action: Action) -> api.FamilyView:
-    if action.receipt is None:  # a held action always has one; never show a family member a blank approval
+def _first_name(name: str) -> str:
+    return (name.split() or [name])[0]
+
+
+def _family_view(sandbox: Sandbox, actions: list[Action], with_parent: int) -> api.FamilyView:
+    """The page for the family member: these actions, worded for someone who is not the parent."""
+    parent = _first_name(sandbox.owner_name)
+    labels = list(sandbox.secrets())
+    shown: list[Action] = []
+    items: list[api.FamilyItem] = []
+    for action in actions:
+        if action.receipt is None:  # a held action always has one; never show a family member a blank approval
+            continue
+        outcome = action.outcome
+        if outcome == "You cancelled this. Nothing was done.":
+            outcome = f"{parent} cancelled this. Nothing was done."
+        shown.append(action)
+        items.append(
+            api.FamilyItem(
+                id=action.id,
+                status=action.status,
+                receipt=for_family(action.receipt, parent, labels),
+                confirmed_fact=action.confirmed_fact or "",
+                outcome=outcome,
+            )
+        )
+    if not items:
         raise NotFound("This link is no longer active.")
+    waiting = [a for a in shown if a.status is ActionStatus.WAITING_FAMILY]
+    first = items[0]
     return api.FamilyView(
         parent_name=sandbox.owner_name,
         family_name=sandbox.family_name,
-        status=action.status,
-        receipt=action.receipt.model_copy(deep=True),
-        confirmed_fact=action.confirmed_fact or "",
-        expires_at=action.expires_at,
-        outcome=action.outcome,
+        status=ActionStatus.WAITING_FAMILY if waiting else first.status,
+        receipt=first.receipt,
+        confirmed_fact=first.confirmed_fact,
+        expires_at=min((a.expires_at for a in waiting if a.expires_at), default=None),
+        outcome=first.outcome,
+        items=items,
+        waiting_for_parent=with_parent,
     )

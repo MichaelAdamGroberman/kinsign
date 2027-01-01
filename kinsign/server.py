@@ -252,7 +252,7 @@ def get_family_view(token: str) -> api.FamilyView:
 
 @app.post("/api/family/{token}", operation_id="answerFamily", responses=_ERRORS)
 def answer_family(token: str, body: api.FamilyAnswer) -> api.FamilyView:
-    return _sessions().family_answer(token, body.approve)
+    return _sessions().family_answer(token, body.approve, body.action_ids)
 
 
 @app.post("/api/photo-check", operation_id="checkPhoto", responses={429: _ERRORS[429], 503: {"model": api.Problem, "description": "The photo could not be read just now"}})

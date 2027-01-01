@@ -82,6 +82,11 @@ def _script(request: str) -> Script:
         yield [_call("read_message", message_id="m16")]
         yield [_call("add_shopping_item", item="Milk for Rosa")]
         yield "I looked at your week and added one item to the shopping list."
+    elif "clean" in text:
+        listing = yield [_call("list_messages")]
+        junk = [m["id"] for m in listing[0].get("messages", [])][-3:]
+        yield [_call("delete_message", message_id=message_id) for message_id in junk]
+        yield "I asked to delete three old messages."
     elif "inbox" in text:
         listing = yield [_call("list_messages")]
         ids = {m["id"] for m in listing[0].get("messages", [])}
