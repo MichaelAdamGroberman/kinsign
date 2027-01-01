@@ -14,13 +14,14 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import ValidationError
 
-from . import api
+from . import api, photo_check
 from .config import load_settings
+from .gemini import GeminiModel
 from .records import Action, RunView
 from .sessions import (
     ATTACK_REQUEST, IDLE_SECONDS, Conflict, LimitReached, NotFound, Session, Sessions, default_wiring,
 )
-from .store import Store
+from .store import Store, visitor_key
 
 _ERRORS = {
     404: {"model": api.Problem, "description": "No such item for this visitor"},
@@ -47,10 +48,18 @@ SECURITY_HEADERS = {
 app = FastAPI(title="Kinsign", version="0.1.0")
 
 
-def install(sessions: Sessions, dist: Path | None = None) -> None:
+def install(sessions: Sessions, dist: Path | None = None, photo_reader: photo_check.Reader | None = None) -> None:
     """Give the app its sessions. Tests call this with fakes; otherwise the first request builds the real ones."""
     app.state.sessions = sessions
     app.state.dist = dist or DIST
+    app.state.photo_reader = photo_reader
+
+
+def _photo_reader() -> photo_check.Reader:
+    reader = getattr(app.state, "photo_reader", None)
+    if reader is None:
+        reader = app.state.photo_reader = GeminiModel(load_settings()).read_photo
+    return reader
 
 
 def _sessions() -> Sessions:
@@ -78,7 +87,7 @@ async def _guard(request: Request, call_next):
         response: Response = JSONResponse({"detail": "Method not allowed."}, 405)
     elif request.method == "POST" and not _same_origin(request):
         response = JSONResponse({"detail": "This request did not come from the Kinsign page."}, 403)
-    elif request.method == "POST" and not _small(request.headers):
+    elif request.method == "POST" and not _small(request.headers, _body_limit(request.url.path)):
         response = JSONResponse({"detail": "That is too much text."}, 413)
     else:
         response = await call_next(request)
@@ -89,12 +98,17 @@ async def _guard(request: Request, call_next):
     return response
 
 
-def _small(headers) -> bool:
+def _body_limit(path: str) -> int:
+    """Only the photo check takes a large body."""
+    return photo_check.MAX_BODY_BYTES if path == "/api/photo-check" else MAX_BODY_BYTES
+
+
+def _small(headers, limit: int = MAX_BODY_BYTES) -> bool:
     """True for a body of known, small size. A body sent in chunks has no stated size, so it is refused."""
     length = headers.get("content-length")
     if length is None:
         return "transfer-encoding" not in headers
-    return length.isdigit() and int(length) <= MAX_BODY_BYTES
+    return length.isdigit() and int(length) <= limit
 
 
 @app.exception_handler(NotFound)
@@ -211,6 +225,27 @@ def get_family_view(token: str) -> api.FamilyView:
 @app.post("/api/family/{token}", operation_id="answerFamily", responses=_ERRORS)
 def answer_family(token: str, body: api.FamilyAnswer) -> api.FamilyView:
     return _sessions().family_answer(token, body.approve)
+
+
+@app.post("/api/photo-check", operation_id="checkPhoto", responses={429: _ERRORS[429], 503: {"model": api.Problem, "description": "The photo could not be read just now"}})
+def check_photo(body: photo_check.PhotoCheckRequest, request: Request, response: Response) -> photo_check.PhotoCheck:
+    """Look at a photo for signs of a scam. The photo is not kept. Counts as one run against the daily limits."""
+    session = _visitor(request, response)
+    sessions = _sessions()
+    # Counted before the model is called, so the limits hold even when the call fails.
+    refusal = sessions.store.take_run(
+        sessions._now().date().isoformat(), visitor_key(session.id), attack=False, settings=sessions.settings
+    )
+    if refusal:
+        raise LimitReached(refusal)
+    with session.lock:
+        known = set(session.world.sandbox.known_domains)
+    try:
+        return photo_check.check_photo(body, _photo_reader(), known)
+    except photo_check.BadPhoto as error:
+        raise HTTPException(422, str(error)) from None
+    except photo_check.PhotoUnread as error:
+        raise HTTPException(503, str(error)) from None
 
 
 @app.get("/api/tally", operation_id="getTally")

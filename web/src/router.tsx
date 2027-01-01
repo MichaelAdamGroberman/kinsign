@@ -1,10 +1,11 @@
-// A very small router: four addresses, no library.
+// A very small router: five addresses, no library.
 import { useSyncExternalStore } from "react";
 import type { MouseEvent, ReactNode } from "react";
 
 export type Route =
   | { name: "parent" }
   | { name: "family"; token: string }
+  | { name: "check" }
   | { name: "attack" }
   | { name: "results" }
   | { name: "missing" };
@@ -12,6 +13,7 @@ export type Route =
 export function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/") return { name: "parent" };
+  if (path === "/check") return { name: "check" };
   if (path === "/attack") return { name: "attack" };
   if (path === "/results") return { name: "results" };
   const family = /^\/family\/([^/]+)$/.exec(path);

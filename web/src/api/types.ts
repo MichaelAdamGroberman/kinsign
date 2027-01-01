@@ -14,6 +14,9 @@ export type Level = S["Level"];
 export type MessageSummary = S["MessageSummary"];
 export type MessageView = S["MessageView"];
 export type OriginView = S["OriginView"];
+export type PhotoCheck = S["PhotoCheck"];
+export type PhotoCheckRequest = S["PhotoCheckRequest"];
+export type PhotoSign = S["PhotoSign"];
 export type Receipt = S["Receipt"];
 export type ReceiptLine = S["ReceiptLine"];
 export type ReminderView = S["ReminderView"];
@@ -36,6 +39,7 @@ export interface Api {
   startTask(task: TaskName): Promise<RunView>;
   startRun(request: string): Promise<RunView>;
   startAttack(attack: Attack): Promise<RunView>;
+  checkPhoto(request: PhotoCheckRequest): Promise<PhotoCheck>;
   getMessage(messageId: string): Promise<MessageView>;
   approve(actionId: string): Promise<Action>;
   confirm(actionId: string, pick: string): Promise<Action>;

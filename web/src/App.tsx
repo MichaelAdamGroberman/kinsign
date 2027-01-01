@@ -1,6 +1,7 @@
 import { Link, parseRoute, usePath } from "./router";
 import { Page } from "./components/Layout";
 import { AttackPage } from "./screens/AttackPage";
+import { CheckPage } from "./screens/CheckPage";
 import { FamilyView } from "./screens/FamilyView";
 import { ParentView } from "./screens/ParentView";
 import { ResultsPage } from "./screens/ResultsPage";
@@ -18,6 +19,12 @@ export function App() {
       return (
         <Page where="family">
           <FamilyView token={route.token} />
+        </Page>
+      );
+    case "check":
+      return (
+        <Page where="check">
+          <CheckPage />
         </Page>
       );
     case "attack":
