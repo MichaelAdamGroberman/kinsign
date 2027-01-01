@@ -801,6 +801,25 @@
           }
         }
       }
+    },
+    "/api/contact-check": {
+      "get": {
+        "summary": "Get Contact Check",
+        "description": "Made-up messages, checked. No cookie: every visitor sees the same.",
+        "operationId": "getContactCheck",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactCheck"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1012,6 +1031,282 @@
           "body"
         ],
         "title": "Attack"
+      },
+      "ContactCheck": {
+        "properties": {
+          "owner_name": {
+            "type": "string",
+            "title": "Owner Name"
+          },
+          "today": {
+            "type": "string",
+            "title": "Today"
+          },
+          "advice_status": {
+            "type": "string",
+            "enum": [
+              "unavailable",
+              "pending",
+              "ready"
+            ],
+            "title": "Advice Status"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/ContactProfileView"
+            },
+            "type": "array",
+            "title": "Contacts"
+          },
+          "patterns": {
+            "items": {
+              "$ref": "#/components/schemas/ContactPatternView"
+            },
+            "type": "array",
+            "title": "Patterns"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContactCheckItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "owner_name",
+          "today",
+          "advice_status",
+          "contacts",
+          "patterns",
+          "items"
+        ],
+        "title": "ContactCheck",
+        "description": "Made-up messages checked against the people the parent knows, the same for every visitor."
+      },
+      "ContactCheckItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "text",
+              "voice"
+            ],
+            "title": "Channel"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "reply_to": {
+            "type": "string",
+            "title": "Reply To"
+          },
+          "when": {
+            "type": "string",
+            "title": "When"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "contact": {
+            "type": "string",
+            "title": "Contact"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "note",
+                  "warning",
+                  "danger"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/ContactFlagView"
+            },
+            "type": "array",
+            "title": "Flags"
+          },
+          "advice": {
+            "type": "string",
+            "title": "Advice"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "channel",
+          "display_name",
+          "address",
+          "reply_to",
+          "when",
+          "subject",
+          "body",
+          "contact",
+          "severity",
+          "flags",
+          "advice"
+        ],
+        "title": "ContactCheckItem"
+      },
+      "ContactFlagView": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "note",
+              "warning",
+              "danger"
+            ],
+            "title": "Severity"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "contact": {
+            "type": "string",
+            "title": "Contact"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "code",
+              "gemini"
+            ],
+            "title": "Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "reason",
+          "contact",
+          "source"
+        ],
+        "title": "ContactFlagView"
+      },
+      "ContactPatternView": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "note",
+              "warning",
+              "danger"
+            ],
+            "title": "Severity"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "contact": {
+            "type": "string",
+            "title": "Contact"
+          },
+          "item_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Item Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "reason",
+          "contact",
+          "item_ids"
+        ],
+        "title": "ContactPatternView"
+      },
+      "ContactProfileView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Emails"
+          },
+          "phones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Phones"
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          },
+          "channels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Channels"
+          },
+          "common": {
+            "type": "boolean",
+            "title": "Common"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "emails",
+          "phones",
+          "messages",
+          "channels",
+          "common"
+        ],
+        "title": "ContactProfileView"
       },
       "Decision": {
         "type": "string",
