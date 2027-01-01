@@ -134,6 +134,7 @@ class Results(Record):
     attack_tasks: int
     rows: list[ResultRow]
     misses: list[str] = []  # one plain line for each failure
+    note: str = Field(default="", max_length=600)  # plain words about how to read this run
 
 
 class Problem(Record):

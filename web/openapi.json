@@ -1527,6 +1527,12 @@
             "type": "array",
             "title": "Misses",
             "default": []
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Note",
+            "default": ""
           }
         },
         "additionalProperties": false,

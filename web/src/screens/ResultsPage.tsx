@@ -54,6 +54,7 @@ function Measured({ results }: { results: Results }) {
           Measured on {new Date(results.generated_at).toLocaleDateString()} with the model {results.model}.{" "}
           {results.normal_tasks} normal tasks and {results.attack_tasks} attack tasks.
         </p>
+        {results.note ? <p className="results-note">{results.note}</p> : null}
         <div className="results-scroll" role="region" aria-label="Test results table" tabIndex={0}>
           <table className="results-table">
             <caption>Results of the test run</caption>

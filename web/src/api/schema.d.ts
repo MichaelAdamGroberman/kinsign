@@ -540,6 +540,11 @@ export interface components {
              * @default []
              */
             misses: string[];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /**
          * RunStatus
