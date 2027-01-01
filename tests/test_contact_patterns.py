@@ -164,3 +164,20 @@ def test_odd_data_does_not_raise():
     assert find_patterns(odd, PROFILES) == []
     assert find_patterns([], {}) == []
     assert find_patterns(odd, PROFILES, window_days=-1) == []
+
+
+def test_a_sender_the_person_once_replied_to_is_still_a_stranger_for_patterns():
+    from kinsign.contacts import Communication, KnownContact, build_profiles, check_all
+    from kinsign.contact_patterns import find_patterns
+
+    book = [KnownContact("Dana Park", emails=("dana.park@mailbox.example",), phones=("+1 201 555 0119",), aliases=("Dana",))]
+    number = "+1 201 555 0193"
+    history = [Communication("h1", "text", direction="out", address=number, when="2026-12-20T10:00:00", body="Who is this?")]
+    new = [
+        Communication("n1", "text", address=number, when="2026-12-30T16:00:00", body="Hi, it's Dana, this is my new number."),
+        Communication("n2", "text", address=number, when="2026-12-31T09:00:00", body="Can you send $400 in gift cards?"),
+    ]
+    profiles = build_profiles(history, book)
+    codes = {pattern.code for pattern in find_patterns(check_all(new, profiles), profiles)}
+    assert "setup_then_ask" in codes
+    assert "known_sender_changed" not in codes

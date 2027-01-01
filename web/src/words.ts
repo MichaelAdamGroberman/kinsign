@@ -1,5 +1,5 @@
 // Plain words for the values the server sends. Screens never show a raw status.
-import type { Action, ActionStatus, Level, RunStatus } from "./api";
+import type { Action, ActionStatus, ContactCheckItem, ContactFlagView, Level, RunStatus } from "./api";
 
 export const LEVEL_WORDS: Record<Level, string> = {
   routine: "Routine",
@@ -45,6 +45,18 @@ export const RUN_WORDS: Record<RunStatus, string> = {
   finished: "Finished",
   stopped: "Stopped after too many steps",
   failed: "The assistant could not be reached",
+};
+
+export const SEVERITY_WORDS: Record<ContactFlagView["severity"], string> = {
+  note: "Worth knowing",
+  warning: "Check first",
+  danger: "Likely someone pretending",
+};
+
+export const CHANNEL_WORDS: Record<ContactCheckItem["channel"], string> = {
+  email: "Email",
+  text: "Text message",
+  voice: "Voicemail",
 };
 
 /** "6:15 PM" in the reader's own time zone. */

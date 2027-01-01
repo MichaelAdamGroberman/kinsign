@@ -55,6 +55,7 @@ export const httpApi: Api = {
   getFamilyView: (token) => call("GET", `/api/family/${id(token)}`),
   answerFamily: (token, approve) => call("POST", `/api/family/${id(token)}`, { approve }),
   getTally: () => call("GET", "/api/tally"),
+  getContactCheck: () => call("GET", "/api/contact-check"),
   getResults: async () => {
     try {
       return await call("GET", "/api/results");

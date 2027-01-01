@@ -173,7 +173,8 @@ def find_patterns(
     known = {f"phone:{a}" for a in on_file if "@" not in a} | {f"site:{s}" for s in sites_on_file}
     in_book = set().union(*(p.emails | p.phones for p in profiles.values() if p.on_file))
 
-    strangers = [i for i in items if not i.contact and i.sender not in on_file]
+    # A sender the person once replied to is still a stranger here: only the address book counts.
+    strangers = [i for i in items if i.sender and i.sender not in in_book]
     by_stranger = _grouped(strangers, lambda i: (i.sender,))
     patterns: list[Pattern] = []
     seen: set[tuple[str, frozenset[str]]] = set()
@@ -246,7 +247,7 @@ def find_patterns(
             _within(group, window, lambda s: len({i.channel for i in s}) >= 2), name,
         )
 
-    changed = [i for i in items if i.contact and i.sender and i.codes & _CHANGED]
+    changed = [i for i in items if i.contact and i.sender in in_book and i.codes & _CHANGED]
     for group in _grouped(changed, lambda i: (i.sender,)).values():
         name = group[0].contact
         add(

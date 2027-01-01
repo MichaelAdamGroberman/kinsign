@@ -1,0 +1,65 @@
+/* The page that checks who a message is from. */
+
+.contacts-list > li + li,
+.contacts-people > li + li {
+  margin-top: 1rem;
+}
+.contacts-people .card {
+  overflow-wrap: anywhere;
+}
+.contacts-name {
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+/* The edge repeats what the tag says in words. */
+.card.contacts-card {
+  border-left-width: 8px;
+}
+.card.contacts-danger {
+  border-left-color: var(--danger);
+}
+.card.contacts-warning {
+  border-left-color: #8a6a00;
+}
+.card.contacts-note {
+  border-left-color: var(--line);
+}
+
+/* A stranger's words must wrap, however long they are. */
+.contacts-text,
+.contacts-facts dd,
+.contacts-reasons li {
+  overflow-wrap: anywhere;
+}
+.contacts-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  margin-bottom: 0;
+}
+.contacts-facts dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+.contacts-facts dd {
+  font-weight: 700;
+}
+.contacts-reasons li + li,
+.contacts-normal li + li {
+  margin-top: 0.4rem;
+}
+.contacts-subject {
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+@media (max-width: 30rem) {
+  .contacts-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .contacts-facts dd + dt {
+    margin-top: 0.5rem;
+  }
+}

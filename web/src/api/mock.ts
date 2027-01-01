@@ -3,6 +3,7 @@
 // family link opened in a second tab of the same browser sees the same action.
 //
 // Nothing here is a real result. The tally it returns is the sample file.
+import contactCheck from "../../samples/contact-check.json";
 import familyWaiting from "../../samples/family-waiting.json";
 import messageInvoice from "../../samples/message-invoice.json";
 import stateApprove from "../../samples/state-approve.json";
@@ -10,7 +11,7 @@ import stateConfirm from "../../samples/state-confirm.json";
 import stateFinished from "../../samples/state-finished.json";
 import sampleTally from "../../samples/tally-SAMPLE-NOT-REAL.json";
 import { ApiError } from "./types";
-import type { Action, Api, FamilyView, MessageView, RunView, State, TaskName } from "./types";
+import type { Action, Api, ContactCheck, FamilyView, MessageView, RunView, State, TaskName } from "./types";
 
 const KEY = "kinsign-mock-state";
 const HOLD_MS = 15 * 60 * 1000;
@@ -278,6 +279,11 @@ export function createMockApi(): Api {
       await wait();
       // There is no sample for measured results, so the mock has none to show.
       return null;
+    },
+
+    async getContactCheck() {
+      await wait();
+      return clone(contactCheck as ContactCheck);
     },
   };
 }

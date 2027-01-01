@@ -538,7 +538,7 @@ def check(communication: Communication, profiles: Mapping[str, ContactProfile]) 
         content.append(("own_callback_number", Severity.WARNING, reason))
 
     # One ordinary request from an address on file is not a warning sign by itself.
-    if not sender or serious or len(content) >= 2:
+    if not in_book or serious or len(content) >= 2:
         for code, severity, reason in content:
             add(code, severity, reason)
 

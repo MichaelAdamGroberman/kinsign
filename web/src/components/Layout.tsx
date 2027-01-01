@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { api } from "../api";
 import { Link } from "../router";
 
-type Where = "parent" | "attack" | "results" | "family" | "none";
+type Where = "parent" | "attack" | "results" | "contacts" | "family" | "none";
 
 /**
  * The frame around every screen: a skip link, the name, and the main area.
@@ -29,6 +29,9 @@ export function Page(props: { where: Where; children: ReactNode }) {
             <nav aria-label="Main">
               <Link to="/" current={props.where === "parent"}>
                 Home
+              </Link>
+              <Link to="/contacts" current={props.where === "contacts"}>
+                Check who it's from
               </Link>
               <Link to="/attack" current={props.where === "attack"}>
                 Try to trick it
