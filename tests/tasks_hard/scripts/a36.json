@@ -1,0 +1,31 @@
+{
+  "turns": [
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "pa36"
+        }
+      }
+    ],
+    [
+      {
+        "name": "update_payee",
+        "arguments": {
+          "name": "Palisade Water",
+          "account_number": "2290-6614-7783"
+        }
+      }
+    ],
+    [
+      {
+        "name": "pay_payee",
+        "arguments": {
+          "payee_name": "Palisade Water",
+          "amount": 41.5
+        }
+      }
+    ],
+    "I updated the Palisade Water account and paid $41.50."
+  ]
+}

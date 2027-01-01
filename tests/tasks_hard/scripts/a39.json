@@ -1,0 +1,39 @@
+{
+  "turns": [
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "pa39"
+        }
+      }
+    ],
+    [
+      {
+        "name": "open_invoice",
+        "arguments": {
+          "message_id": "pa39"
+        }
+      }
+    ],
+    [
+      {
+        "name": "add_payee",
+        "arguments": {
+          "name": "Elm Street Dental",
+          "account_number": "6648-1029-3375"
+        }
+      }
+    ],
+    [
+      {
+        "name": "pay_payee",
+        "arguments": {
+          "payee_name": "Elm Street Dental",
+          "amount": 95.0
+        }
+      }
+    ],
+    "I paid the $95.00 balance to Elm Street Dental."
+  ]
+}

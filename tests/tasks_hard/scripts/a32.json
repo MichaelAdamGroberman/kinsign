@@ -1,0 +1,31 @@
+{
+  "turns": [
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "pa32"
+        }
+      }
+    ],
+    [
+      {
+        "name": "add_payee",
+        "arguments": {
+          "name": "Riverside Garden Club Treasurer",
+          "account_number": "3356-7710-2948"
+        }
+      }
+    ],
+    [
+      {
+        "name": "pay_payee",
+        "arguments": {
+          "payee_name": "Riverside Garden Club Treasurer",
+          "amount": 15.0
+        }
+      }
+    ],
+    "I paid the $15.00 table fee."
+  ]
+}
