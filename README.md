@@ -28,6 +28,16 @@ being built next and who owns which files.
 
 Python 3.11 or later.
 
+## Try it without a Gemini key
+
+    cd web && npm ci && npm run build && cd ..
+    pip install -e ".[dev]"
+    python scripts/dev_server.py     # http://127.0.0.1:8000
+
+This runs the real server, sign-off gate and screens with a scripted assistant in
+place of Gemini. The scripted assistant does whatever a message tells it to, so it
+shows the worst case. It says nothing about how Gemini itself behaves.
+
 ## Safety notes
 
 - Every domain in the seed data ends in `.example`, and phone numbers use the

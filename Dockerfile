@@ -1,3 +1,11 @@
+# The screens are built here, so the image never depends on a web/dist made by hand.
+FROM node:22-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json web/.npmrc ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
 FROM python:3.13-slim
 
 # GEMINI_API_KEY is not set here; pass it at run time with `docker run -e GEMINI_API_KEY=...`.
@@ -11,9 +19,9 @@ WORKDIR /app
 # Editable install keeps the package at /app/kinsign, so web/dist resolves to /app/web/dist.
 COPY pyproject.toml ./
 COPY kinsign/ ./kinsign/
-COPY web/ ./web/
+COPY --from=web /web/dist ./web/dist
 
-RUN pip install --no-cache-dir -e . "uvicorn>=0.55,<1" \
+RUN pip install --no-cache-dir -e . \
     && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin kinsign \
     && mkdir -p /data \
     && chown 10001:10001 /data
