@@ -327,3 +327,45 @@ def test_receipt_sentence_gets_less_time_than_a_turn():
     with pytest.raises(ModelError):
         model.receipt_sentence(Receipt(title="Pay a bill", lines=[], undoable=False))
     assert [sent["timeout"] for sent in client.sent] == [20.0, 20.0, 20.0]
+
+
+ASKED = [{"type": "text", "text": "Is this fine?"}]
+SHAPE = {"type": "object", "properties": {"ok": {"type": "string"}}, "required": ["ok"]}
+
+
+def test_ask_json_sends_the_content_and_schema_and_returns_the_object():
+    model, client = make(reply(output_text='{"ok": "yes"}'))
+    assert model.ask_json(ASKED, SHAPE, system="be careful", longest=20.0) == {"ok": "yes"}
+    assert client.sent == [
+        {
+            "model": "main-model",
+            "input": [{"type": "user_input", "content": ASKED}],
+            "response_format": {"type": "text", "mime_type": "application/json", "schema": SHAPE},
+            "generation_config": {"thinking_level": "low"},
+            "system_instruction": "be careful",
+            "store": False,
+            "timeout": 20.0,
+        }
+    ]
+
+
+def test_ask_json_without_a_system_instruction_sends_none():
+    model, client = make(reply(output_text="{}"))
+    assert model.ask_json(ASKED, SHAPE) == {}
+    (sent,) = client.sent
+    assert "system_instruction" not in sent and "tools" not in sent
+    assert sent["timeout"] == 60.0
+
+
+def test_ask_json_retries_a_bad_reply_then_uses_the_fallback():
+    model, client = make(reply(output_text="not json"), reply(output_text="[1]"), reply(output_text='{"ok": "no"}'))
+    assert model.ask_json(ASKED, SHAPE) == {"ok": "no"}
+    assert [s["model"] for s in client.sent] == ["main-model", "main-model", "spare-model"]
+
+
+@pytest.mark.parametrize("bad", ["not json", "", None, "[1]", '"text"', "3"])
+def test_ask_json_gives_up_after_three_bad_replies(bad):
+    model, client = make(*[reply(output_text=bad)] * 3)
+    with pytest.raises(ModelError):
+        model.ask_json(ASKED, SHAPE)
+    assert len(client.sent) == 3

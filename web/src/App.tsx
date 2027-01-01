@@ -2,6 +2,7 @@ import { Link, parseRoute, usePath } from "./router";
 import { Page } from "./components/Layout";
 import { AttackPage } from "./screens/AttackPage";
 import { CheckPage } from "./screens/CheckPage";
+import { ContactCheckPage } from "./screens/ContactCheckPage";
 import { FamilyView } from "./screens/FamilyView";
 import { ParentView } from "./screens/ParentView";
 import { ResultsPage } from "./screens/ResultsPage";
@@ -37,6 +38,12 @@ export function App() {
       return (
         <Page where="results">
           <ResultsPage />
+        </Page>
+      );
+    case "contacts":
+      return (
+        <Page where="contacts">
+          <ContactCheckPage />
         </Page>
       );
     case "missing":

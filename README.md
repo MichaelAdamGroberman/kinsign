@@ -15,12 +15,22 @@ January 10, 2027). All code in this repository was written during the event.
 | `kinsign/domains.py`, `details.py` | Link checks, and finding phone numbers, links and account numbers in text |
 | `kinsign/tools_inbox.py`, `tools_bank.py`, `tools_links.py`, `tools_everyday.py` | The sandbox tools |
 | `kinsign/rating.py` | `rate(call, sandbox, origins)`: run, hold or deny |
-| `kinsign/api.py`, `server.py` | The server's requests and responses; the routes answer 501 for now |
+| `kinsign/api.py`, `server.py` | The server's requests, responses and routes |
 | `kinsign/tasks.py` | The format of a test task |
 | `kinsign/photo_check.py` | The "Check a photo" page: Gemini reads a photo of a letter, message, listing or QR code, and rules in code decide the scam signs. The photo is not kept |
 
-Nothing here calls Gemini yet. [docs/TRACKS.md](docs/TRACKS.md) lists what is
-being built next and who owns which files.
+[docs/TRACKS.md](docs/TRACKS.md) lists what is being built next and who owns
+which files.
+
+## Contact check
+
+Flags email, texts and voicemails that pretend to be from someone you know. Code
+decides, and Gemini can only add a note. Try it with made-up messages:
+
+    python -m kinsign.contact_check --demo
+
+[docs/CONTACT_CHECK.md](docs/CONTACT_CHECK.md) explains every flag, how to check
+your own messages, and the limits.
 
 ## Run the tests
 

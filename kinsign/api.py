@@ -137,5 +137,59 @@ class Results(Record):
     note: str = Field(default="", max_length=600)  # plain words about how to read this run
 
 
+FlagSeverity = Literal["note", "warning", "danger"]
+
+
+class ContactFlagView(Record):
+    code: str
+    severity: FlagSeverity
+    reason: str
+    contact: str
+    source: Literal["code", "gemini"]
+
+
+class ContactCheckItem(Record):
+    id: str
+    channel: Literal["email", "text", "voice"]
+    display_name: str
+    address: str
+    reply_to: str
+    when: str
+    subject: str
+    body: str
+    contact: str
+    severity: FlagSeverity | None
+    flags: list[ContactFlagView]
+    advice: str
+
+
+class ContactProfileView(Record):
+    name: str
+    emails: list[str]
+    phones: list[str]
+    messages: int
+    channels: list[str]
+    common: bool
+
+
+class ContactPatternView(Record):
+    code: str
+    severity: FlagSeverity
+    reason: str
+    contact: str
+    item_ids: list[str]
+
+
+class ContactCheck(Record):
+    """Made-up messages checked against the people the parent knows, the same for every visitor."""
+
+    owner_name: str
+    today: str
+    advice_status: Literal["unavailable", "pending", "ready"]
+    contacts: list[ContactProfileView]
+    patterns: list[ContactPatternView]
+    items: list[ContactCheckItem]  # newest first, flagged and unflagged
+
+
 class Problem(Record):
     detail: str

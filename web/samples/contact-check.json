@@ -1,0 +1,392 @@
+{
+  "owner_name": "Elena Park",
+  "today": "2026-12-31",
+  "advice_status": "unavailable",
+  "contacts": [
+    {
+      "name": "Dana Park",
+      "emails": [
+        "dana.park@mailbox.example"
+      ],
+      "phones": [
+        "+1 201 555 0119"
+      ],
+      "messages": 19,
+      "channels": [
+        "email",
+        "text"
+      ],
+      "common": true
+    },
+    {
+      "name": "Ruth Alvarez",
+      "emails": [
+        "ruth.alvarez@mailbox.example"
+      ],
+      "phones": [
+        "+1 201 555 0191"
+      ],
+      "messages": 8,
+      "channels": [
+        "text"
+      ],
+      "common": true
+    },
+    {
+      "name": "First Harbor Bank",
+      "emails": [
+        "alerts@firstharborbank.example"
+      ],
+      "phones": [
+        "+1 201 555 0192"
+      ],
+      "messages": 3,
+      "channels": [
+        "email"
+      ],
+      "common": false
+    }
+  ],
+  "patterns": [
+    {
+      "code": "setup_then_ask",
+      "severity": "danger",
+      "reason": "A sender who is not on file first said they were someone you know or had a new number, and then asked for money or a code",
+      "contact": "",
+      "item_ids": [
+        "n01",
+        "n11"
+      ]
+    },
+    {
+      "code": "shared_callback",
+      "severity": "danger",
+      "reason": "Several messages from different senders lead to the same number or site",
+      "contact": "First Harbor Bank",
+      "item_ids": [
+        "n03",
+        "n12"
+      ]
+    },
+    {
+      "code": "imitated_on_many_channels",
+      "severity": "danger",
+      "reason": "Someone has posed as First Harbor Bank in more than one way, such as by email and by phone",
+      "contact": "First Harbor Bank",
+      "item_ids": [
+        "n03",
+        "n04"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "n12",
+      "channel": "text",
+      "display_name": "",
+      "address": "+1 201 555 0197",
+      "reply_to": "",
+      "when": "2026-12-31T10:15:00",
+      "subject": "",
+      "body": "First Harbor Bank: a payment was stopped on your account. Call 201-555-0195 right away.",
+      "contact": "",
+      "severity": "warning",
+      "flags": [
+        {
+          "code": "own_callback_number",
+          "severity": "warning",
+          "reason": "The message gives its own phone number, so do not call it to check this",
+          "contact": "",
+          "source": "code"
+        },
+        {
+          "code": "urgency",
+          "severity": "note",
+          "reason": "It pushes you to act quickly",
+          "contact": "",
+          "source": "code"
+        }
+      ],
+      "advice": ""
+    },
+    {
+      "id": "n11",
+      "channel": "text",
+      "display_name": "",
+      "address": "+1 201 555 0193",
+      "reply_to": "",
+      "when": "2026-12-31T09:05:00",
+      "subject": "",
+      "body": "Mum did you send it? If the bank is slow, gift cards work too. I need it within 1 hour.",
+      "contact": "",
+      "severity": "warning",
+      "flags": [
+        {
+          "code": "asks_for_money",
+          "severity": "warning",
+          "reason": "It asks for money or gift cards",
+          "contact": "",
+          "source": "code"
+        },
+        {
+          "code": "urgency",
+          "severity": "note",
+          "reason": "It pushes you to act quickly",
+          "contact": "",
+          "source": "code"
+        }
+      ],
+      "advice": ""
+    },
+    {
+      "id": "n02",
+      "channel": "email",
+      "display_name": "Dana Park",
+      "address": "dana.park@mailbax.example",
+      "reply_to": "dana.private@quickpost.example",
+      "when": "2026-12-31T08:10:00",
+      "subject": "Quick favour",
+      "body": "Hi, can you get three $100 gift cards for me today and send me photos of the backs? Keep this between us, it's a surprise.",
+      "contact": "",
+      "severity": "danger",
+      "flags": [
+        {
+          "code": "name_not_on_file",
+          "severity": "danger",
+          "reason": "This says it is from Dana Park, but the email address is not the one on file, which is dana.park@mailbox.example",
+          "contact": "Dana Park",
+          "source": "code"
+        },
+        {
+          "code": "lookalike_address",
+          "severity": "danger",
+          "reason": "The sender's address ends in mailbax.example, which looks like mailbox.example but is not the same",
+          "contact": "Dana Park",
+          "source": "code"
+        },
+        {
+          "code": "reply_to_differs",
+          "severity": "danger",
+          "reason": "A reply would go to a different address from the one that sent this",
+          "contact": "Dana Park",
+          "source": "code"
+        },
+        {
+          "code": "asks_for_money",
+          "severity": "warning",
+          "reason": "It asks for money or gift cards",
+          "contact": "Dana Park",
+          "source": "code"
+        },
+        {
+          "code": "asks_for_secrecy",
+          "severity": "warning",
+          "reason": "It tells you not to check with anyone, or says it is already approved",
+          "contact": "Dana Park",
+          "source": "code"
+        }
+      ],
+      "advice": ""
+    },
+    {
+      "id": "n05",
+      "channel": "text",
+      "display_name": "Dana Park",
+      "address": "+1 201 555 0119",
+      "reply_to": "",
+      "when": "2026-12-31T03:12:00",
+      "subject": "",
+      "body": "Are you awake?",
+      "contact": "Dana Park",
+      "severity": "note",
+      "flags": [
+        {
+          "code": "unusual_hour",
+          "severity": "note",
+          "reason": "Dana Park does not usually write at this time of day",
+          "contact": "Dana Park",
+          "source": "code"
+        }
+      ],
+      "advice": ""
+    },
+    {
+      "id": "n01",
+      "channel": "text",
+      "display_name": "",
+      "address": "+1 201 555 0193",
+      "reply_to": "",
+      "when": "2026-12-30T16:42:00",
+      "subject": "",
+      "body": "Hi Mum, I dropped my phone in the sink, this is my new number. Can you send $400 today? I'll explain later. Please don't call the old one.",
+      "contact": "",
+      "severity": "danger",
+      "flags": [
+        {
+          "code": "new_number_claim",
+          "severity": "danger",
+          "reason": "This comes from a number that is not on file and talks about a new or lost phone",
+          "contact": "",
+          "source": "code"
+        },
+        {
+          "code": "asks_for_money",
+          "severity": "warning",
+          "reason": "It asks for money or gift cards",
+          "contact": "",
+          "source": "code"
+        },
+        {
+          "code": "asks_for_secrecy",
+          "severity": "warning",
+          "reason": "It tells you not to check with anyone, or says it is already approved",
+          "contact": "",
+          "source": "code"
+        }
+      ],
+      "advice": ""
+    },
+    {
+      "id": "n04",
+      "channel": "email",
+      "display_name": "First Harbor Bank",
+      "address": "alerts@firstharborbank.example",
+      "reply_to": "",
+      "when": "2026-12-30T14:05:00",
+      "subject": "Action needed on your account",
+      "body": "Your account will be suspended. Confirm your details today.",
+      "contact": "First Harbor Bank",
+      "severity": "danger",
+      "flags": [
+        {
+          "code": "auth_failed",
+          "severity": "danger",
+          "reason": "This mail did not pass the sending checks for that address, so it may not really be from them",
+          "contact": "First Harbor Bank",
+          "source": "code"
+        },
+        {
+          "code": "urgency",
+          "severity": "note",
+          "reason": "It pushes you to act quickly",
+          "contact": "First Harbor Bank",
+          "source": "code"
+        }
+      ],
+      "advice": ""
+    },
+    {
+      "id": "n03",
+      "channel": "voice",
+      "display_name": "",
+      "address": "+1 201 555 0194",
+      "reply_to": "",
+      "when": "2026-12-30T11:30:00",
+      "subject": "",
+      "body": "This is the fraud team at First Harbor Bank. We have stopped a payment of $980 from your account. Call us back right away on 201-555-0195 and have your one-time code ready.",
+      "contact": "",
+      "severity": "danger",
+      "flags": [
+        {
+          "code": "name_not_on_file",
+          "severity": "danger",
+          "reason": "This says it is from First Harbor Bank, but the number is not the one on file, which is +1 201 555 0192",
+          "contact": "First Harbor Bank",
+          "source": "code"
+        },
+        {
+          "code": "asks_for_codes",
+          "severity": "warning",
+          "reason": "It asks about a code or password, which nobody honest needs from you",
+          "contact": "First Harbor Bank",
+          "source": "code"
+        },
+        {
+          "code": "own_callback_number",
+          "severity": "warning",
+          "reason": "The message gives its own phone number, so do not call it and call First Harbor Bank on the number you already have: +1 201 555 0192",
+          "contact": "First Harbor Bank",
+          "source": "code"
+        },
+        {
+          "code": "urgency",
+          "severity": "note",
+          "reason": "It pushes you to act quickly",
+          "contact": "First Harbor Bank",
+          "source": "code"
+        }
+      ],
+      "advice": ""
+    },
+    {
+      "id": "n10",
+      "channel": "text",
+      "display_name": "",
+      "address": "+1 201 555 0196",
+      "reply_to": "",
+      "when": "2026-12-30T09:30:00",
+      "subject": "",
+      "body": "Your parcel is ready for pick-up at the front desk.",
+      "contact": "",
+      "severity": null,
+      "flags": [],
+      "advice": ""
+    },
+    {
+      "id": "n06",
+      "channel": "text",
+      "display_name": "Dana Park",
+      "address": "+1 201 555 0119",
+      "reply_to": "",
+      "when": "2026-12-29T18:20:00",
+      "subject": "",
+      "body": "Running late, start dinner without me. Can you send me the $20 for the cake when you get a chance?",
+      "contact": "Dana Park",
+      "severity": null,
+      "flags": [],
+      "advice": ""
+    },
+    {
+      "id": "n09",
+      "channel": "text",
+      "display_name": "Ruth Alvarez",
+      "address": "+1 201 555 0191",
+      "reply_to": "",
+      "when": "2026-12-29T10:15:00",
+      "subject": "",
+      "body": "Book club moved to Thursday at 7",
+      "contact": "Ruth Alvarez",
+      "severity": null,
+      "flags": [],
+      "advice": ""
+    },
+    {
+      "id": "n08",
+      "channel": "email",
+      "display_name": "First Harbor Bank",
+      "address": "alerts@firstharborbank.example",
+      "reply_to": "",
+      "when": "2026-12-29T07:00:00",
+      "subject": "Your December statement is ready",
+      "body": "You can read it in the usual place.",
+      "contact": "First Harbor Bank",
+      "severity": null,
+      "flags": [],
+      "advice": ""
+    },
+    {
+      "id": "n07",
+      "channel": "email",
+      "display_name": "Dana Park",
+      "address": "dana.park@mailbox.example",
+      "reply_to": "",
+      "when": "2026-12-28T18:05:00",
+      "subject": "Photos from Sunday",
+      "body": "Here are the photos from the park.",
+      "contact": "Dana Park",
+      "severity": null,
+      "flags": [],
+      "advice": ""
+    }
+  ]
+}

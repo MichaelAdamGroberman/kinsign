@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import json
 import re
+import threading
+from functools import partial
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -16,6 +18,7 @@ from pydantic import ValidationError
 
 from . import api, photo_check
 from .config import load_settings
+from .contact_demo import ContactDemo
 from .gemini import GeminiModel
 from .records import Action, RunView
 from .sessions import (
@@ -52,7 +55,32 @@ def install(sessions: Sessions, dist: Path | None = None, photo_reader: photo_ch
     """Give the app its sessions. Tests call this with fakes; otherwise the first request builds the real ones."""
     app.state.sessions = sessions
     app.state.dist = dist or DIST
+    app.state.contact_demo = None
     app.state.photo_reader = photo_reader
+
+
+_contact_demo_lock = threading.Lock()
+
+
+def install_contact_demo(demo: ContactDemo) -> None:
+    """Give the app a ready-made contact demo. Tests call this, after install()."""
+    app.state.contact_demo = demo
+
+
+def _contact_demo() -> ContactDemo:
+    """The one contact demo, built on first use. Without a key there is no second opinion."""
+    settings = _sessions().settings  # first, because building the sessions clears the demo
+    with _contact_demo_lock:
+        demo = getattr(app.state, "contact_demo", None)
+        if demo is None:
+            adviser = None
+            if settings.gemini_api_key:
+                from .contact_advice import advise
+
+                adviser = partial(advise, model=GeminiModel(settings))
+            demo = ContactDemo(adviser)
+            install_contact_demo(demo)
+        return demo
 
 
 def _photo_reader() -> photo_check.Reader:
@@ -263,6 +291,12 @@ def get_results() -> api.Results:
         except (OSError, ValueError, ValidationError):
             continue
     raise HTTPException(404, "No results have been measured yet.")
+
+
+@app.get("/api/contact-check", operation_id="getContactCheck")
+def get_contact_check() -> api.ContactCheck:
+    """Made-up messages, checked. No cookie: every visitor sees the same."""
+    return _contact_demo().view()
 
 
 @app.get("/healthz", include_in_schema=False)

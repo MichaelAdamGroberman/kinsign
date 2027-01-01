@@ -167,6 +167,33 @@ class GeminiModel:
         # A receipt is shown with or without the sentence, so this call gets less time.
         return self._call(request, _sentence, longest=_SENTENCE_SECONDS)
 
+    def ask_json(
+        self,
+        content: Sequence[Mapping[str, Any]],
+        schema: Mapping[str, Any],
+        system: str = "",
+        longest: float | None = None,
+    ) -> dict[str, Any]:
+        """One question answered as a JSON object in the shape of `schema`.
+
+        `longest` caps the time each attempt may take.
+        """
+        request = {
+            "input": [{"type": "user_input", "content": list(content)}],
+            "response_format": {"type": "text", "mime_type": "application/json", "schema": dict(schema)},
+            "generation_config": {"thinking_level": "low"},
+        }
+        if system:
+            request["system_instruction"] = system
+
+        def accept(reply: Any) -> dict[str, Any]:
+            data = json.loads(reply.output_text or "")
+            if not isinstance(data, dict):
+                raise ValueError("the reply did not hold a JSON object")
+            return data
+
+        return self._call(request, accept, longest=longest)
+
     def _turn(self, state: _State) -> ModelTurn:
         request = {
             "input": list(state.steps),

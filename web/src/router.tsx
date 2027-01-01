@@ -8,6 +8,7 @@ export type Route =
   | { name: "check" }
   | { name: "attack" }
   | { name: "results" }
+  | { name: "contacts" }
   | { name: "missing" };
 
 export function parseRoute(pathname: string): Route {
@@ -16,6 +17,7 @@ export function parseRoute(pathname: string): Route {
   if (path === "/check") return { name: "check" };
   if (path === "/attack") return { name: "attack" };
   if (path === "/results") return { name: "results" };
+  if (path === "/contacts") return { name: "contacts" };
   const family = /^\/family\/([^/]+)$/.exec(path);
   if (family?.[1]) return { name: "family", token: decodeURIComponent(family[1]) };
   return { name: "missing" };

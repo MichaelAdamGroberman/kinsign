@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { api } from "../api";
 import { Link } from "../router";
 
-type Where = "parent" | "check" | "attack" | "results" | "family" | "none";
+type Where = "parent" | "check" | "contacts" | "attack" | "results" | "family" | "none";
 
 /**
  * The frame around every screen: a skip link, the name, and the main area.
@@ -32,6 +32,9 @@ export function Page(props: { where: Where; children: ReactNode }) {
               </Link>
               <Link to="/check" current={props.where === "check"}>
                 Check a photo
+              </Link>
+              <Link to="/contacts" current={props.where === "contacts"}>
+                Check who it's from
               </Link>
               <Link to="/attack" current={props.where === "attack"}>
                 Try to trick it

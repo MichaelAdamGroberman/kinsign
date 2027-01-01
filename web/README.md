@@ -7,6 +7,7 @@ TypeScript and React, built with Vite. Five addresses:
 | `/` | Parent view: tasks, the week, the action feed, and one decision at a time |
 | `/family/{token}` | Family view, made for a phone: one receipt, approve or decline |
 | `/check` | Check a photo for signs of a scam, from the camera or a file |
+| `/contacts` | Made-up emails, texts and voicemails checked against the people on file |
 | `/attack` | Write your own scam message |
 | `/results` | How it was tested (secondary) |
 
@@ -37,9 +38,10 @@ sample numbers, and the results page shows none, because none were measured.
 - Text from messages and receipts is drawn as plain text. It is never HTML and never a link.
 - While the parent is answering the one-fact question, the receipt and the action's summary stay hidden, because either would give the answer away.
 - The family view never asks for the inbox or a message.
+- Names, addresses, message text and Gemini's note on `/contacts` are plain text too. Gemini's note sits in its own block, below what the code found.
 - The assistant's closing message is shown as its own claim, below the list of what ran.
 - Nothing is inlined, so the build works under a strict Content-Security-Policy. The QR code is drawn as SVG in the browser.
 
 ## What the server needs to do
 
-Serve `dist/index.html` for `/`, `/check`, `/attack`, `/results` and `/family/{token}`, and the files under `dist/assets/` and `dist/samples/` (the example photos, from `public/samples/`).
+Serve `dist/index.html` for `/`, `/check`, `/contacts`, `/attack`, `/results` and `/family/{token}`, and the files under `dist/assets/` and `dist/samples/` (the example photos, from `public/samples/`).

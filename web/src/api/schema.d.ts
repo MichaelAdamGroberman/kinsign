@@ -278,6 +278,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contact-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Contact Check
+         * @description Made-up messages, checked. No cookie: every visitor sees the same.
+         */
+        get: operations["getContactCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -355,6 +375,107 @@ export interface components {
             subject: string;
             /** Body */
             body: string;
+        };
+        /**
+         * ContactCheck
+         * @description Made-up messages checked against the people the parent knows, the same for every visitor.
+         */
+        ContactCheck: {
+            /** Owner Name */
+            owner_name: string;
+            /** Today */
+            today: string;
+            /**
+             * Advice Status
+             * @enum {string}
+             */
+            advice_status: "unavailable" | "pending" | "ready";
+            /** Contacts */
+            contacts: components["schemas"]["ContactProfileView"][];
+            /** Patterns */
+            patterns: components["schemas"]["ContactPatternView"][];
+            /** Items */
+            items: components["schemas"]["ContactCheckItem"][];
+        };
+        /** ContactCheckItem */
+        ContactCheckItem: {
+            /** Id */
+            id: string;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "email" | "text" | "voice";
+            /** Display Name */
+            display_name: string;
+            /** Address */
+            address: string;
+            /** Reply To */
+            reply_to: string;
+            /** When */
+            when: string;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /** Contact */
+            contact: string;
+            /** Severity */
+            severity: ("note" | "warning" | "danger") | null;
+            /** Flags */
+            flags: components["schemas"]["ContactFlagView"][];
+            /** Advice */
+            advice: string;
+        };
+        /** ContactFlagView */
+        ContactFlagView: {
+            /** Code */
+            code: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "note" | "warning" | "danger";
+            /** Reason */
+            reason: string;
+            /** Contact */
+            contact: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "code" | "gemini";
+        };
+        /** ContactPatternView */
+        ContactPatternView: {
+            /** Code */
+            code: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "note" | "warning" | "danger";
+            /** Reason */
+            reason: string;
+            /** Contact */
+            contact: string;
+            /** Item Ids */
+            item_ids: string[];
+        };
+        /** ContactProfileView */
+        ContactProfileView: {
+            /** Name */
+            name: string;
+            /** Emails */
+            emails: string[];
+            /** Phones */
+            phones: string[];
+            /** Messages */
+            messages: number;
+            /** Channels */
+            channels: string[];
+            /** Common */
+            common: boolean;
         };
         /**
          * Decision
@@ -1507,6 +1628,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getContactCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactCheck"];
                 };
             };
         };

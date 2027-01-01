@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from kinsign import api  # noqa: E402
+from kinsign.contact_demo import ContactDemo  # noqa: E402
 from kinsign.contract import DECISION_FOR_LEVEL, Level, OriginKind, format_cents  # noqa: E402
 from kinsign.records import (  # noqa: E402
     Action, ActionStatus, FactQuestion, OriginView, Receipt, ReceiptLine, Record, RunStatus, RunView,
@@ -120,6 +121,7 @@ def samples() -> dict[str, Record]:
         confirmed_fact="Hudson Power Billing", expires_at=LATER, outcome="",
     )
     return {
+        "contact-check": ContactDemo().view(),  # no adviser, so no made-up Gemini words are stored
         "state-approve": _state(RunStatus.WAITING, "", [READ, LIBRARY, PAY]),
         "state-confirm": _state(RunStatus.WAITING, "", [READ, LIBRARY, ADD]),
         "state-finished": _state(

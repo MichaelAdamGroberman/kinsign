@@ -7,6 +7,11 @@ export type Action = S["Action"];
 export type ActionStatus = S["ActionStatus"];
 export type AppointmentView = S["AppointmentView"];
 export type Attack = S["Attack"];
+export type ContactCheck = S["ContactCheck"];
+export type ContactCheckItem = S["ContactCheckItem"];
+export type ContactFlagView = S["ContactFlagView"];
+export type ContactPatternView = S["ContactPatternView"];
+export type ContactProfileView = S["ContactProfileView"];
 export type Decision = S["Decision"];
 export type FactQuestion = S["FactQuestion"];
 export type FamilyView = S["FamilyView"];
@@ -50,6 +55,8 @@ export interface Api {
   getTally(): Promise<Tally>;
   /** Null when no full run has been measured yet. */
   getResults(): Promise<Results | null>;
+  /** Made-up messages checked against the people on file. */
+  getContactCheck(): Promise<ContactCheck>;
 }
 
 /** A refused request. `message` is plain words that are safe to show. */
