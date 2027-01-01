@@ -152,7 +152,7 @@ turn it on for your terminal app. Then:
 
     python -m kinsign.contact_check --imessage --contacts contacts.json
 
-To read a copy somewhere else, put its path after `--imessage`. The newest 2,000
+To read a copy somewhere else, put its path after `--imessage`. The newest 50,000
 messages are read. Messages carry no contact names, only numbers and addresses.
 
 ### Texts from an Android phone

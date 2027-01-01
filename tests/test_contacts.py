@@ -341,3 +341,17 @@ def test_advice_cannot_remove_raise_to_danger_or_invent_a_code():
     assert with_advice(result, bad) == result
     quiet = CheckResult(text("hi"), "", ())
     assert with_advice(quiet, Advice("", (advice_flag(severity=Severity.NOTE),))).severity is Severity.NOTE
+
+
+def test_a_sign_in_text_that_hands_over_a_code_is_not_a_request_for_one():
+    from kinsign.contacts import Communication, build_profiles, check
+
+    def found(body: str) -> list[str]:
+        message = Communication("x1", "text", address="+1 201 555 0198", when="2026-12-30T12:00:00", body=body)
+        return [flag.code for flag in check(message, build_profiles([], [])).flags]
+
+    assert "asks_for_codes" not in found("Your verification code is 482913. Never share this code with anyone.")
+    assert "asks_for_codes" not in found("482913 is your one-time code for Riverside Library.")
+    assert "asks_for_codes" in found("Your verification code is 482913. Reply with the code to confirm.")
+    assert "asks_for_codes" in found("Have your one-time code ready when we call.")
+    assert "asks_for_codes" in found("Please send me the verification code you just got.")

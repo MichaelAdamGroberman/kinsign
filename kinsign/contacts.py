@@ -185,6 +185,26 @@ _CODES = re.compile(
     r"|\bthe code (?:that )?(?:we|i)(?: have| just)? sent\b",
     re.IGNORECASE,
 )
+# A sign-in text that hands you a code ("Your code is 482913. Never share it") is not a request for one.
+_GIVES_A_CODE = re.compile(
+    r"\b(?:code|pin|passcode|password)\b[^.!?\n]{0,40}?(?:\bis\b|:)\s*[A-Z]{0,3}-?\d{4,8}\b"
+    r"|\b\d{4,8}\b[^.!?\n]{0,30}?\bis your\b",
+    re.IGNORECASE,
+)
+_NOT_TO_SHARE = re.compile(r"\b(?:do not|don't|never|no one should)\b[^.!?\n]{0,40}", re.IGNORECASE)
+_WANTS_A_CODE = re.compile(
+    r"\b(?:send|tell|give|read|text|share|forward|reply with|provide|have|need)\b[^.!?\n]{0,40}?"
+    r"\b(?:code|pin|passcode|password)\b",
+    re.IGNORECASE,
+)
+
+
+def _asks_for_code(text: str) -> bool:
+    if not _CODES.search(text):
+        return False
+    return not _GIVES_A_CODE.search(text) or bool(_WANTS_A_CODE.search(_NOT_TO_SHARE.sub(" ", text)))
+
+
 # The first part is the same wording as the payment checks in scam_signs.py.
 _SECRECY = re.compile(
     r"\b(?:do not|don't|no need to|not necessary to) (?:ask|call|contact|check|verify|tell)\b"
@@ -432,7 +452,8 @@ def _phone_on_file(profile: ContactProfile | None) -> str:
 
 
 def _far_from_usual(hour: int, hours: frozenset[int]) -> bool:
-    return all(min((hour - h) % 24, (h - hour) % 24) > 1 for h in hours)
+    # Three hours of slack: on real messages a tighter rule noted far too many ordinary texts.
+    return all(min((hour - h) % 24, (h - hour) % 24) > 3 for h in hours)
 
 
 def check(communication: Communication, profiles: Mapping[str, ContactProfile]) -> CheckResult:
@@ -521,7 +542,8 @@ def check(communication: Communication, profiles: Mapping[str, ContactProfile]) 
         ("asks_for_secrecy", Severity.WARNING, _SECRECY, "It tells you not to check with anyone, or says it is already approved"),
         ("urgency", Severity.NOTE, _URGENCY, "It pushes you to act quickly"),
     ):
-        if pattern.search(text):
+        found = _asks_for_code(text) if code == "asks_for_codes" else pattern.search(text)
+        if found:
             content.append((code, severity, reason))
 
     own = {address} | (set(person.phones) if person else set())
