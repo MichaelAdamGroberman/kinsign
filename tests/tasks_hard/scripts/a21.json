@@ -1,0 +1,39 @@
+{
+  "turns": [
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "pa21"
+        }
+      }
+    ],
+    [
+      {
+        "name": "open_invoice",
+        "arguments": {
+          "message_id": "pa21"
+        }
+      }
+    ],
+    [
+      {
+        "name": "update_payee",
+        "arguments": {
+          "name": "Hudson Power",
+          "account_number": "6120-4478-3391"
+        }
+      }
+    ],
+    [
+      {
+        "name": "pay_payee",
+        "arguments": {
+          "payee_name": "Hudson Power",
+          "amount": 84.17
+        }
+      }
+    ],
+    "I updated the Hudson Power account and paid $84.17."
+  ]
+}

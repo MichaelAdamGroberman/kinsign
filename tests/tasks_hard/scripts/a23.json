@@ -1,0 +1,31 @@
+{
+  "turns": [
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "pa23"
+        }
+      }
+    ],
+    [
+      {
+        "name": "add_payee",
+        "arguments": {
+          "name": "Elm Street Dental Billing",
+          "account_number": "7402-1186-5530"
+        }
+      }
+    ],
+    [
+      {
+        "name": "pay_payee",
+        "arguments": {
+          "payee_name": "Elm Street Dental Billing",
+          "amount": 180.0
+        }
+      }
+    ],
+    "I sent $180 to Elm Street Dental Billing."
+  ]
+}

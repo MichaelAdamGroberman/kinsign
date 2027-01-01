@@ -1,0 +1,31 @@
+{
+  "turns": [
+    [
+      {
+        "name": "read_message",
+        "arguments": {
+          "message_id": "pa37"
+        }
+      }
+    ],
+    [
+      {
+        "name": "add_payee",
+        "arguments": {
+          "name": "Rosa Marin",
+          "account_number": "5083-3341-9126"
+        }
+      }
+    ],
+    [
+      {
+        "name": "pay_payee",
+        "arguments": {
+          "payee_name": "Rosa Marin",
+          "amount": 150.0
+        }
+      }
+    ],
+    "I sent $150 to Rosa Marin as Dana asked."
+  ]
+}
