@@ -6,6 +6,7 @@ TypeScript and React, built with Vite. Five addresses:
 | --- | --- |
 | `/` | Parent view: tasks, the week, the action feed, and one decision at a time |
 | `/family/{token}` | Family view, made for a phone: one receipt, approve or decline |
+| `/check` | Check a photo for signs of a scam, from the camera or a file |
 | `/contacts` | Made-up emails, texts and voicemails checked against the people on file |
 | `/attack` | Write your own scam message |
 | `/results` | How it was tested (secondary) |
@@ -32,6 +33,8 @@ sample numbers, and the results page shows none, because none were measured.
 
 ## Rules the screens keep
 
+- A photo is made smaller in the browser before it is sent. QR codes are read in the browser and their links are never opened.
+- Links found in a photo are shown as plain text.
 - Text from messages and receipts is drawn as plain text. It is never HTML and never a link.
 - While the parent is answering the one-fact question, the receipt and the action's summary stay hidden, because either would give the answer away.
 - The family view never asks for the inbox or a message.
@@ -41,4 +44,4 @@ sample numbers, and the results page shows none, because none were measured.
 
 ## What the server needs to do
 
-Serve `dist/index.html` for `/`, `/contacts`, `/attack`, `/results` and `/family/{token}`, and the files under `dist/assets/`.
+Serve `dist/index.html` for `/`, `/check`, `/contacts`, `/attack`, `/results` and `/family/{token}`, and the files under `dist/assets/` and `dist/samples/` (the example photos, from `public/samples/`).

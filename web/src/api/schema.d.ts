@@ -224,6 +224,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/photo-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Photo
+         * @description Look at a photo for signs of a scam. The photo is not kept. Counts as one run against the daily limits.
+         */
+        post: operations["checkPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tally": {
         parameters: {
             query?: never;
@@ -580,6 +600,98 @@ export interface components {
             /** Page */
             page?: number | null;
         };
+        /**
+         * PhotoBox
+         * @description Part of the photo, as fractions of its height and width from the top left corner.
+         */
+        PhotoBox: {
+            /** Top */
+            top: number;
+            /** Left */
+            left: number;
+            /** Bottom */
+            bottom: number;
+            /** Right */
+            right: number;
+        };
+        /** PhotoCheck */
+        PhotoCheck: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "likely_scam" | "be_careful" | "no_signs" | "unreadable";
+            /** Headline */
+            headline: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "letter" | "message" | "listing" | "offer" | "qr_code" | "other";
+            /** Signs */
+            signs: components["schemas"]["PhotoSign"][];
+            /** Advice */
+            advice: string[];
+            /** Text Read */
+            text_read: string;
+            /** Links */
+            links: components["schemas"]["PhotoLink"][];
+            /** Gemini Read It */
+            gemini_read_it: boolean;
+        };
+        /** PhotoCheckRequest */
+        PhotoCheckRequest: {
+            /**
+             * Image
+             * @description The photo, base64 encoded
+             */
+            image: string;
+            /**
+             * Mime Type
+             * @enum {string}
+             */
+            mime_type: "image/jpeg" | "image/png" | "image/webp";
+            /**
+             * Qr Links
+             * @default []
+             */
+            qr_links: string[];
+        };
+        /** PhotoLink */
+        PhotoLink: {
+            /** Address */
+            address: string;
+            /** Domain */
+            domain: string;
+            /** Imitates */
+            imitates?: string | null;
+            /**
+             * From Qr
+             * @default false
+             */
+            from_qr: boolean;
+        };
+        /** PhotoSign */
+        PhotoSign: {
+            /** Text */
+            text: string;
+            /**
+             * Quote
+             * @default
+             */
+            quote: string;
+            box?: components["schemas"]["PhotoBox"] | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "check" | "gemini";
+            /**
+             * Serious
+             * @default false
+             */
+            serious: boolean;
+        };
         /** Pick */
         Pick: {
             /** Pick */
@@ -661,6 +773,11 @@ export interface components {
              * @default []
              */
             misses: string[];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /**
          * RunStatus
@@ -1406,6 +1523,57 @@ export interface operations {
             };
             /** @description A limit was reached */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description A limit was reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The photo could not be read just now */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

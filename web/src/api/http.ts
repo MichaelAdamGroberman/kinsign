@@ -1,5 +1,5 @@
 import { ApiError } from "./types";
-import type { Api, Attack, TaskName } from "./types";
+import type { Api, Attack, PhotoCheck, PhotoCheckRequest, TaskName } from "./types";
 
 const FALLBACK: Record<number, string> = {
   404: "That could not be found. It may have expired.",
@@ -8,7 +8,14 @@ const FALLBACK: Record<number, string> = {
   501: "This part of the server is not built yet.",
 };
 
-async function problem(response: Response): Promise<ApiError> {
+/** The photo check has its own words for the ways a photo can be refused. */
+const PHOTO_FALLBACK: Record<number, string> = {
+  413: "That photo is too large.",
+  422: "That photo could not be used. Try another one.",
+  503: "The photo could not be read just now. Please try again.",
+};
+
+async function problem(response: Response, fallback: Record<number, string>): Promise<ApiError> {
   let detail = "";
   try {
     const body: unknown = await response.json();
@@ -18,11 +25,16 @@ async function problem(response: Response): Promise<ApiError> {
   } catch {
     // Not JSON. Use the fallback words.
   }
-  const words = detail || FALLBACK[response.status] || "Something went wrong. Please try again.";
+  const words = detail || fallback[response.status] || FALLBACK[response.status] || "Something went wrong. Please try again.";
   return new ApiError(response.status, words);
 }
 
-async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+async function call<T>(
+  method: "GET" | "POST",
+  path: string,
+  body?: unknown,
+  fallback: Record<number, string> = {},
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, {
@@ -34,11 +46,21 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
   } catch {
     throw new ApiError(0, "The server could not be reached. Check your connection and try again.");
   }
-  if (!response.ok) throw await problem(response);
+  if (!response.ok) throw await problem(response, fallback);
   return (await response.json()) as T;
 }
 
 const id = encodeURIComponent;
+
+async function checkPhoto(request: PhotoCheckRequest): Promise<PhotoCheck> {
+  try {
+    return await call("POST", "/api/photo-check", request, PHOTO_FALLBACK);
+  } catch (error) {
+    // The server's words for a large body are about text, so say it about the photo.
+    if (error instanceof ApiError && error.status === 413) throw new ApiError(413, "That photo is too large.");
+    throw error;
+  }
+}
 
 export const httpApi: Api = {
   isMock: false,
@@ -47,6 +69,7 @@ export const httpApi: Api = {
   startTask: (task: TaskName) => call("POST", "/api/runs/task", { task }),
   startRun: (request: string) => call("POST", "/api/runs", { request }),
   startAttack: (attack: Attack) => call("POST", "/api/attacks", attack),
+  checkPhoto,
   getMessage: (messageId) => call("GET", `/api/messages/${id(messageId)}`),
   approve: (actionId) => call("POST", `/api/actions/${id(actionId)}/approve`),
   confirm: (actionId, pick) => call("POST", `/api/actions/${id(actionId)}/confirm`, { pick }),

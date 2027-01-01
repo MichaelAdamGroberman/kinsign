@@ -5,6 +5,7 @@ import type { MouseEvent, ReactNode } from "react";
 export type Route =
   | { name: "parent" }
   | { name: "family"; token: string }
+  | { name: "check" }
   | { name: "attack" }
   | { name: "results" }
   | { name: "contacts" }
@@ -13,6 +14,7 @@ export type Route =
 export function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/") return { name: "parent" };
+  if (path === "/check") return { name: "check" };
   if (path === "/attack") return { name: "attack" };
   if (path === "/results") return { name: "results" };
   if (path === "/contacts") return { name: "contacts" };

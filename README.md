@@ -17,6 +17,7 @@ January 10, 2027). All code in this repository was written during the event.
 | `kinsign/rating.py` | `rate(call, sandbox, origins)`: run, hold or deny |
 | `kinsign/api.py`, `server.py` | The server's requests, responses and routes |
 | `kinsign/tasks.py` | The format of a test task |
+| `kinsign/photo_check.py` | The "Check a photo" page: Gemini reads a photo of a letter, message, listing or QR code, and rules in code decide the scam signs. The photo is not kept |
 
 [docs/TRACKS.md](docs/TRACKS.md) lists what is being built next and who owns
 which files.

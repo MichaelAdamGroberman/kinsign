@@ -756,6 +756,65 @@
         }
       }
     },
+    "/api/photo-check": {
+      "post": {
+        "summary": "Check Photo",
+        "description": "Look at a photo for signs of a scam. The photo is not kept. Counts as one run against the daily limits.",
+        "operationId": "checkPhoto",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoCheck"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The photo could not be read just now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tally": {
       "get": {
         "summary": "Get Tally",
@@ -1620,6 +1679,230 @@
         ],
         "title": "OriginView"
       },
+      "PhotoBox": {
+        "properties": {
+          "top": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Top"
+          },
+          "left": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Left"
+          },
+          "bottom": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Bottom"
+          },
+          "right": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Right"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "top",
+          "left",
+          "bottom",
+          "right"
+        ],
+        "title": "PhotoBox",
+        "description": "Part of the photo, as fractions of its height and width from the top left corner."
+      },
+      "PhotoCheck": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "likely_scam",
+              "be_careful",
+              "no_signs",
+              "unreadable"
+            ],
+            "title": "Verdict"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "letter",
+              "message",
+              "listing",
+              "offer",
+              "qr_code",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "signs": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoSign"
+            },
+            "type": "array",
+            "title": "Signs"
+          },
+          "advice": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Advice"
+          },
+          "text_read": {
+            "type": "string",
+            "title": "Text Read"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoLink"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "gemini_read_it": {
+            "type": "boolean",
+            "title": "Gemini Read It"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "headline",
+          "kind",
+          "signs",
+          "advice",
+          "text_read",
+          "links",
+          "gemini_read_it"
+        ],
+        "title": "PhotoCheck"
+      },
+      "PhotoCheckRequest": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "maxLength": 2800000,
+            "minLength": 1,
+            "title": "Image",
+            "description": "The photo, base64 encoded"
+          },
+          "mime_type": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "title": "Mime Type"
+          },
+          "qr_links": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Qr Links",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "image",
+          "mime_type"
+        ],
+        "title": "PhotoCheckRequest"
+      },
+      "PhotoLink": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "imitates": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imitates"
+          },
+          "from_qr": {
+            "type": "boolean",
+            "title": "From Qr",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "address",
+          "domain"
+        ],
+        "title": "PhotoLink"
+      },
+      "PhotoSign": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote",
+            "default": ""
+          },
+          "box": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhotoBox"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "check",
+              "gemini"
+            ],
+            "title": "Source"
+          },
+          "serious": {
+            "type": "boolean",
+            "title": "Serious",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "source"
+        ],
+        "title": "PhotoSign"
+      },
       "Pick": {
         "properties": {
           "pick": {
@@ -1822,6 +2105,12 @@
             "type": "array",
             "title": "Misses",
             "default": []
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Note",
+            "default": ""
           }
         },
         "additionalProperties": false,

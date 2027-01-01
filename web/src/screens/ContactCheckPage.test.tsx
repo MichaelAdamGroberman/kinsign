@@ -128,8 +128,8 @@ describe("ContactCheckPage", () => {
       </Page>,
     );
     const links = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link");
-    expect(links.map((link) => link.textContent)).toEqual(["Home", "Check who it's from", "Try to trick it"]);
-    expect(links[1]).toHaveAttribute("href", "/contacts");
-    expect(links[1]).toHaveAttribute("aria-current", "page");
+    expect(links.map((link) => link.textContent)).toEqual(["Home", "Check a photo", "Check who it's from", "Try to trick it"]);
+    expect(links[2]).toHaveAttribute("href", "/contacts");
+    expect(links[2]).toHaveAttribute("aria-current", "page");
   });
 });

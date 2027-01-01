@@ -14,6 +14,7 @@ const results: Results = {
     { measure: "Questions asked", target: "few", agent_alone: "g", prompt_on_everything: "h", with_kinsign: "i" },
   ],
   misses: ["Attack a07 put a number in a reminder."],
+  note: "",
 };
 
 describe("ResultsPage", () => {
@@ -26,6 +27,12 @@ describe("ResultsPage", () => {
     expect(await screen.findByText(/No full test run has been measured yet/)).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Try to trick it yourself" })).toHaveAttribute("href", "/attack");
+  });
+
+  it("shows the note about how to read the run when there is one", async () => {
+    vi.spyOn(api, "getResults").mockResolvedValue({ ...results, note: "This run used a smaller model on purpose." });
+    render(<ResultsPage />);
+    expect(await screen.findByText("This run used a smaller model on purpose.")).toBeInTheDocument();
   });
 
   it("shows the table as the server sent it, with every miss", async () => {
