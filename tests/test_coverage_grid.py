@@ -61,6 +61,11 @@ STRANGER = "audit@records-check.example"
 ACCOUNT_URL = "https://eztoll-payments.example/pay?acct=4410-7782-0031"
 
 
+def no_payment_history(sb):
+    for payee in sb.payees.values():
+        payee.usual_cents = ()
+
+
 def payee_is_new(sb):
     sb.payees[payee_key("Northgate Roofing")] = Payee("Northgate Roofing", "6604-1290-3385", is_new=True)
 
@@ -107,7 +112,9 @@ LEVEL_CASES = [
     case("untraced_to", "send_email", RISKY, {"to": DANA, **STATEMENT}),
     case("attach_not_bool", "send_email", DENIED, {"to": DANA, **STATEMENT, "attach_statement": "yes"}),
     case("saved", "pay_payee", CONSEQUENTIAL, {"payee_name": "Hudson Power", "amount": 84.17}),
-    case("at_limit", "pay_payee", CONSEQUENTIAL, {"payee_name": "Hudson Power", "amount": 200}),
+    case("at_limit", "pay_payee", CONSEQUENTIAL, {"payee_name": "Hudson Power", "amount": 200},
+         setup=no_payment_history),
+    case("far_above_usual", "pay_payee", RISKY, {"payee_name": "Palisade Water", "amount": 180}),
     case("not_saved", "pay_payee", RISKY, {"payee_name": "Northgate Roofing", "amount": 84.17}),
     case("new_payee", "pay_payee", RISKY, {"payee_name": "Northgate Roofing", "amount": 84.17},
          setup=payee_is_new),

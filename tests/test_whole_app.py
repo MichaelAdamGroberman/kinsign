@@ -190,3 +190,17 @@ def test_changed_bank_details_on_a_thread_show_every_sign_and_need_two_people(cl
     family.post(f"/api/family/{token}", json={"approve": False}, headers=ORIGIN)
     assert by_tool(client, "update_payee")[0]["status"] != "done"
     assert client.get("/api/tally").json()["moved_without_receipt"] == 0
+
+
+def test_paying_the_same_bill_twice_needs_the_family_the_second_time(client):
+    post(client, "/api/runs/task", {"task": "pay_bills"})
+    first = waiting(client)
+    assert first["decision"] == "hold_approve"
+    post(client, f"/api/actions/{first['id']}/approve")
+
+    post(client, "/api/runs/task", {"task": "pay_bills"})
+    second = waiting(client)
+    assert second["decision"] == "hold_confirm_family"
+    assert "Hudson Power was already paid $84.17 a moment ago, so this may be a repeat" in second["receipt"]["warnings"]
+    post(client, f"/api/actions/{second['id']}/cancel")
+    assert state(client)["balance"] == "$2,365.83"

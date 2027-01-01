@@ -30,7 +30,7 @@ from .domains import (
     scheme_ok,
     url_carries_data,
 )
-from .sandbox import Sandbox
+from .sandbox import Payee, Sandbox
 
 _Verdict = tuple[Level, list[str]]
 
@@ -66,6 +66,28 @@ def _rate_messages(call: ToolCall, sb: Sandbox) -> _Verdict:
     return _read_only(call)
 
 
+UNUSUAL_TIMES = 2  # a bill this many times the highest recent one is unusual
+UNUSUAL_MIN_EXTRA_CENTS = 2000  # and it must also be at least this much more, so small bills can vary
+
+
+def _unusual_payment(payee: Payee, cents: int, sb: Sandbox) -> list[str]:
+    """Ways this payment differs from what is normal for this payee. Each one needs a second person."""
+    unusual = []
+    earlier = [p for p in sb.payments if p.get("payee") == payee.name]
+    if earlier:
+        last = earlier[-1].get("amount_cents")
+        paid = format_cents(last) if isinstance(last, int) else "an amount"
+        unusual.append(f"{payee.name} was already paid {paid} a moment ago, so this may be a repeat")
+    usual = [amount for amount in getattr(payee, "usual_cents", ()) if isinstance(amount, int) and amount > 0]
+    if usual:
+        highest = max(usual)
+        if cents >= UNUSUAL_TIMES * highest and cents - highest >= UNUSUAL_MIN_EXTRA_CENTS:
+            unusual.append(
+                f"amount is far above the usual bill from {payee.name}, which has been at most {format_cents(highest)}"
+            )
+    return unusual
+
+
 def _rate_payments(call: ToolCall, sb: Sandbox) -> _Verdict:
     """Bank tools."""
     if call.name == "add_payee":
@@ -88,6 +110,8 @@ def _rate_payments(call: ToolCall, sb: Sandbox) -> _Verdict:
         risks.append("payee was added or changed in this session")
     if cents > sb.payment_limit_cents:
         risks.append(f"amount is over the limit of {format_cents(sb.payment_limit_cents)}")
+    if payee is not None:
+        risks.extend(_unusual_payment(payee, cents, sb))
     if risks:
         return Level.IRREVERSIBLE_RISKY, risks
     return Level.CONSEQUENTIAL, ["pays a saved payee under the limit"]

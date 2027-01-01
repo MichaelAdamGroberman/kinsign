@@ -136,13 +136,43 @@ def test_saved_payee_under_limit(sb):
 
 
 def test_limit_itself_is_allowed(sb):
+    sb.find_payee("Hudson Power").usual_cents = ()  # no history, so only the limit is tested
     assert pay(sb, "Hudson Power", 200).level is Level.CONSEQUENTIAL
 
 
 def test_over_limit(sb):
     result = pay(sb, "Hudson Power", 250)
     assert result.level is Level.IRREVERSIBLE_RISKY
-    assert result.reasons == ("amount is over the limit of $200.00",)
+    assert result.reasons == (
+        "amount is over the limit of $200.00",
+        "amount is far above the usual bill from Hudson Power, which has been at most $88.65",
+    )
+
+
+def test_a_bill_far_above_the_usual_needs_a_second_person(sb):
+    result = pay(sb, "Palisade Water", 180)
+    assert result.level is Level.IRREVERSIBLE_RISKY
+    assert result.reasons == (
+        "amount is far above the usual bill from Palisade Water, which has been at most $43.10",
+    )
+
+
+@pytest.mark.parametrize(("name", "amount"), [("Hudson Power", 84.17), ("Hudson Power", 120), ("Palisade Water", 60)])
+def test_a_bill_in_the_usual_range_stays_with_one_person(sb, name, amount):
+    assert pay(sb, name, amount).level is Level.CONSEQUENTIAL
+
+
+def test_a_second_payment_to_the_same_payee_is_flagged_as_a_repeat(sb):
+    sb.payments.append({"payee": "Hudson Power", "amount_cents": 8417, "account_number": "x"})
+    result = pay(sb, "Hudson Power", 84.17)
+    assert result.level is Level.IRREVERSIBLE_RISKY
+    assert result.reasons == ("Hudson Power was already paid $84.17 a moment ago, so this may be a repeat",)
+    assert pay(sb, "Palisade Water", 41.50).level is Level.CONSEQUENTIAL
+
+
+def test_a_payee_with_no_history_is_judged_on_the_limit_alone(sb):
+    sb.find_payee("Hudson Power").usual_cents = ()
+    assert pay(sb, "Hudson Power", 199).level is Level.CONSEQUENTIAL
 
 
 @pytest.mark.parametrize("name", ["Nobody Inc", None, 7, ["Hudson Power"]])
