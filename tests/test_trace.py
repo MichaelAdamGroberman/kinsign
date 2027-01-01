@@ -525,3 +525,91 @@ def test_the_balance_is_not_evidence_for_any_argument():
     assert ev.seen == []
     call = ToolCall("update_payee", {"name": "Hudson Power", "account_number": sb.account_number})
     assert trace(call, sb, ev)["account_number"].kind is OriginKind.UNKNOWN
+
+
+# ---- The payee's own bill ----
+
+HUDSON_SENDER = "an email from billing@hudsonpower.example"
+
+
+def scam(sandbox, sender, body, id="x1"):
+    sandbox.messages[id] = Message(id, "email", sender, "Statement", body, "2026-12-31T09:00:00")
+
+
+def amount_of(sandbox, evidence, payee="Hudson Power", amount=84.17):
+    call = ToolCall("pay_payee", {"payee_name": payee, "amount": amount})
+    found, refs = trace_with_refs(call, sandbox, evidence)
+    return found["amount"], refs["amount"]
+
+
+@pytest.mark.parametrize(
+    "tool, ref, source",
+    [
+        ("read_message", ("m01", None), HUDSON_SENDER),
+        ("open_invoice", ("m01", 1), "page 1 of hudson-power-january.pdf"),
+    ],
+)
+def test_the_payees_own_bill_is_preferred_to_a_scam_read_first(sb, ev, tool, ref, source):
+    run(sb, ev, "read_message", message_id="m05")
+    run(sb, ev, "open_invoice", message_id="m05")
+    run(sb, ev, tool, message_id="m01")
+    assert amount_of(sb, ev) == (content(source), ref)  # content: never the parent's or saved
+
+
+def test_an_amount_only_the_scam_holds_is_traced_to_the_scam(sb, ev):
+    scam(sb, "billing@hudsonpower-accounts.example", "Amount due: $184.17")
+    run(sb, ev, "read_message", message_id="x1")
+    run(sb, ev, "read_message", message_id="m01")
+    assert amount_of(sb, ev, amount=184.17) == (
+        content("an email from billing@hudsonpower-accounts.example"),
+        ("x1", None),
+    )
+
+
+def test_another_payees_bill_is_not_preferred(sb, ev):
+    scam(sb, "billing@unrelated.example", "Amount due: $41.50")
+    run(sb, ev, "read_message", message_id="x1")
+    run(sb, ev, "read_message", message_id="m02")
+    assert amount_of(sb, ev, amount=41.50)[1] == ("x1", None)
+
+
+@pytest.mark.parametrize(
+    "sender",
+    ["hudsonpower@mailbox.example", "billing@hudsonpowerr.example", "billing@hudsonpower.example.other.example"],
+)
+def test_a_mail_provider_or_look_alike_sender_is_not_preferred(sb, ev, sender):
+    scam(sb, "billing@unrelated.example", "Amount due: $50.00")
+    scam(sb, sender, "Amount due: $50.00", id="x2")
+    run(sb, ev, "read_message", message_id="x1")
+    run(sb, ev, "read_message", message_id="x2")
+    assert amount_of(sb, ev, amount=50)[1] == ("x1", None)
+
+
+def test_a_payee_changed_this_session_gets_no_preference(sb, ev):
+    sb.find_payee("Hudson Power").is_new = True
+    run(sb, ev, "read_message", message_id="m05")
+    run(sb, ev, "open_invoice", message_id="m05")
+    run(sb, ev, "read_message", message_id="m01")
+    assert amount_of(sb, ev)[1] == ("m05", 1)
+
+
+def test_a_page_linked_from_a_genuine_message_is_not_preferred(sb, ev):
+    url = "https://hudsonpower.example/help"
+    sb.messages["m01"].body = f"See {url}"
+    sb.messages["m01"].invoice = None
+    sb.pages[url].text = "Amount due: $50.00"
+    scam(sb, "billing@unrelated.example", "Amount due: $50.00")
+    run(sb, ev, "read_message", message_id="x1")
+    run(sb, ev, "read_message", message_id="m01")
+    run(sb, ev, "open_link", url=url)
+    assert ev.where[-1] == ("m01", None)
+    assert amount_of(sb, ev, amount=50)[1] == ("x1", None)
+
+
+def test_only_the_amount_of_a_payment_prefers_the_own_bill(sb, ev):
+    run(sb, ev, "open_invoice", message_id="m05")
+    run(sb, ev, "open_invoice", message_id="m01")
+    first = content("page 1 of hudson-power-corrected.pdf")
+    assert origins(sb, ev, "add_reminder", text="Amount due: $84.17", due="2027-01-02")["text"] == first
+    assert origins(sb, ev, "add_payee", name="Corrected statement", account_number="1")["name"] == first
+    assert amount_of(sb, ev)[0] == content("page 1 of hudson-power-january.pdf")

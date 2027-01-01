@@ -497,10 +497,26 @@ export interface components {
         FamilyAnswer: {
             /** Approve */
             approve: boolean;
+            /** Action Ids */
+            action_ids?: string[] | null;
+        };
+        /**
+         * FamilyItem
+         * @description One action on the family page.
+         */
+        FamilyItem: {
+            /** Id */
+            id: string;
+            status: components["schemas"]["ActionStatus"];
+            receipt: components["schemas"]["Receipt"];
+            /** Confirmed Fact */
+            confirmed_fact: string;
+            /** Outcome */
+            outcome: string;
         };
         /**
          * FamilyView
-         * @description All a family member can see: one action, never the inbox.
+         * @description All a family member can see: the action or the batch they are asked about, never the inbox.
          */
         FamilyView: {
             /** Parent Name */
@@ -515,6 +531,16 @@ export interface components {
             expires_at: string | null;
             /** Outcome */
             outcome: string;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["FamilyItem"][];
+            /**
+             * Waiting For Parent
+             * @default 0
+             */
+            waiting_for_parent: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {

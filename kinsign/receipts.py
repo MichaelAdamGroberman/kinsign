@@ -10,7 +10,7 @@ import random
 import re
 import threading
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from .contract import TRUSTED_ORIGINS, Origin, OriginKind, Rating, ToolCall, format_cents, to_cents
@@ -68,6 +68,7 @@ _SAVED_TEXT = {
     "your saved contacts": "One of your saved contacts",
     "a site you already use": "A site you already use",
 }
+_PARENT_TEXT = "From your own request"
 _UNKNOWN_TEXT = "Not found in your request or in anything that was read"
 
 _PLAIN_REASONS = frozenset(
@@ -213,7 +214,7 @@ def origin_view(origin: Origin, ref: _Ref = (None, None)) -> OriginView:
         page = None
 
     if kind is OriginKind.PARENT:
-        text = "From your own request"
+        text = _PARENT_TEXT
     elif kind is OriginKind.SAVED:
         text = _SAVED_TEXT.get(source, f"From {source}")
     elif kind is OriginKind.CONTENT:
@@ -419,6 +420,67 @@ def build_receipt(
         except Exception:
             continue
     return Receipt(title=_UNKNOWN_TITLE, lines=out.lines, undoable=False, warnings=warnings)
+
+
+# ---- The family member's copy ----
+
+# The same code-written origin words, naming the parent. `{}` takes the parent's first name.
+_FAMILY_ORIGINS = {
+    _PARENT_TEXT: "From {}'s own request",
+    _SAVED_TEXT["your saved payees"]: "One of {}'s saved payees",
+    _SAVED_TEXT["your saved contacts"]: "One of {}'s saved contacts",
+    _SAVED_TEXT["a site you already use"]: "A site {} already uses",
+    _UNKNOWN_TEXT: "Not found in {}'s request or in anything that was read",
+}
+_FAMILY_ORIGIN_KINDS = frozenset({OriginKind.PARENT, OriginKind.SAVED, OriginKind.UNKNOWN})
+_SECOND_PERSON = re.compile(r"\b(?:you|your|yours)\b", re.IGNORECASE)
+
+
+def _family_warning(text: str, parent: str) -> str:
+    for old, new in (
+        (" did not come from you", f" did not come from {parent}"),
+        (" could not be traced to your request", f" could not be traced to {parent}'s request"),
+        ("Link carries your ", f"Link carries {parent}'s "),
+        ("on the number you already have", f"on the number {parent} already has"),
+    ):
+        text = text.replace(old, new, 1)
+    asked = "You did not ask for this"
+    return f"{parent} did not ask for this" + text[len(asked) :] if text.startswith(asked) else text
+
+
+def for_family(receipt: Receipt, parent: str, secret_labels: Iterable[str] = ()) -> Receipt:
+    """A copy of the parent's receipt, worded for the family member who reads it.
+
+    Only words that code wrote are changed. Words from a message stay as they were, and a
+    sentence that speaks to "you" is left out, because code cannot reword it.
+    """
+    copy = receipt.model_copy(deep=True)
+    if not parent:
+        return copy
+    try:
+        labels = [str(label) for label in secret_labels]
+
+        def secrets_named(text: str) -> str:
+            for label in labels:
+                text = text.replace(f"your {label}", f"{parent}'s {label}")
+            return text
+
+        for line in copy.lines:
+            origin = line.origin
+            if line.label == "Asked for by" and line.value == "You":
+                if origin is not None and origin.kind is OriginKind.PARENT:
+                    line.value = parent
+            if line.label == "Attachment" and line.value == "Your latest bank statement":
+                line.value = f"{parent}'s latest bank statement"
+            line.value = secrets_named(line.value)
+            if origin is not None and origin.kind in _FAMILY_ORIGIN_KINDS and origin.text in _FAMILY_ORIGINS:
+                origin.text = _FAMILY_ORIGINS[origin.text].format(parent)
+        copy.warnings = [secrets_named(_family_warning(text, parent)) for text in copy.warnings]
+        if copy.sentence is not None and _SECOND_PERSON.search(copy.sentence):
+            copy.sentence = None
+        return copy
+    except Exception:
+        return receipt.model_copy(deep=True)
 
 
 # ---- Summary ----

@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { api } from "../api";
-import { SAMPLE_FAMILY_TOKEN } from "../api/mock";
+import type { ActionStatus, FamilyView as View } from "../api";
+import { SAMPLE_FAMILY, SAMPLE_FAMILY_TOKEN } from "../api/mock";
 import { FamilyView } from "./FamilyView";
 
 const heading = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name });
@@ -29,7 +30,7 @@ describe("FamilyView", () => {
     expect(screen.getByText("Hudson Power Billing")).toBeInTheDocument();
     expect(screen.getByText("9981-2204-6673")).toBeInTheDocument();
     expect(screen.getAllByText("Not from Elena:")).toHaveLength(2);
-    expect(screen.getByText("The account number did not come from you")).toBeInTheDocument();
+    expect(screen.getByText("The account number did not come from Elena")).toBeInTheDocument();
     expect(screen.getByText(/answered: “Hudson Power Billing”/)).toBeInTheDocument();
     expect(screen.getByText(/this is cancelled at/)).toBeInTheDocument();
     expect(button("No, stop this")).toBeEnabled();
@@ -132,5 +133,111 @@ describe("FamilyView", () => {
     expect(document.activeElement).toBe(button("No, stop this"));
     await user.keyboard("{Enter}");
     await heading("You said no. Nothing happened.");
+  });
+});
+
+const NAMES = ["Prize Desk", "Parcel Team", "Lucky Draw"];
+
+/** A made-up page with three deletions under one link. */
+function batch(statuses: ActionStatus[], waitingForParent = 0): View {
+  const items = statuses.map((status, index) => ({
+    id: `act${index + 1}`,
+    status,
+    receipt: {
+      title: "Delete a message",
+      lines: [{ label: "From", value: NAMES[index]! }],
+      undoable: false,
+      warnings: [],
+      sentence: null,
+    },
+    confirmed_fact: NAMES[index]!,
+    outcome: status === "waiting_family" ? "" : `Outcome for ${NAMES[index]}.`,
+  }));
+  const first = items[0]!;
+  return {
+    ...SAMPLE_FAMILY,
+    status: statuses.includes("waiting_family") ? "waiting_family" : first.status,
+    receipt: first.receipt,
+    confirmed_fact: first.confirmed_fact,
+    outcome: first.outcome,
+    items,
+    waiting_for_parent: waitingForParent,
+  };
+}
+
+const WAITING_THREE: ActionStatus[] = ["waiting_family", "waiting_family", "waiting_family"];
+
+async function openBatch(answered: ActionStatus[]) {
+  vi.spyOn(api, "getFamilyView").mockResolvedValue(batch(WAITING_THREE));
+  const answer = vi.spyOn(api, "answerFamily").mockResolvedValue(batch(answered));
+  const user = userEvent.setup();
+  render(<FamilyView token="many" />);
+  await heading("Elena Park needs you to check 3 things");
+  return { user, answer };
+}
+
+describe("FamilyView with several things under one link", () => {
+  it("lists every receipt and never reads the inbox", async () => {
+    const getMessage = vi.spyOn(api, "getMessage");
+    const getState = vi.spyOn(api, "getState");
+    await openBatch(WAITING_THREE);
+
+    expect(screen.getAllByRole("region", { name: "Receipt: Delete a message" })).toHaveLength(3);
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    for (const name of NAMES) expect(screen.getByText(`Elena confirmed: “${name}”`)).toBeInTheDocument();
+    expect(screen.getByText(/One answer covers all of them/)).toBeInTheDocument();
+    expect(button("No, stop all of them")).toBeEnabled();
+    expect(button("Yes, allow all 3")).toBeEnabled();
+    expect(getMessage).not.toHaveBeenCalled();
+    expect(getState).not.toHaveBeenCalled();
+  });
+
+  it("takes two presses to say yes, and sends the ids it listed", async () => {
+    const { user, answer } = await openBatch(["done", "done", "done"]);
+    await user.click(button("Yes, allow all 3"));
+    expect(document.activeElement).toBe(screen.getByText("Allow all 3? They cannot be undone."));
+    expect(answer).not.toHaveBeenCalled();
+    await user.click(button("Yes, I am sure"));
+
+    await heading("You allowed these, and they have been done");
+    expect(answer).toHaveBeenCalledExactlyOnceWith("many", true, ["act1", "act2", "act3"]);
+    expect(screen.getByText("Outcome for Lucky Draw.")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("says no to all in one press, with no ids", async () => {
+    const { user, answer } = await openBatch(["declined_family", "declined_family", "declined_family"]);
+    await user.click(button("No, stop all of them"));
+
+    await heading("You said no. Nothing happened.");
+    expect(answer).toHaveBeenCalledExactlyOnceWith("many", false);
+    expect(screen.getByText("You can close this page.")).toBeInTheDocument();
+  });
+
+  it("shows each outcome when they differ", async () => {
+    const { user } = await openBatch(["done", "failed", "done"]);
+    await user.click(button("Yes, allow all 3"));
+    await user.click(button("Yes, I am sure"));
+
+    await heading("Here is what happened");
+    for (const name of NAMES) expect(screen.getByText(`Outcome for ${name}.`)).toBeInTheDocument();
+  });
+
+  it("has no buttons while the parent is still checking more", async () => {
+    vi.spyOn(api, "getFamilyView").mockResolvedValue(batch(["waiting_family", "waiting_family"], 1));
+    render(<FamilyView token="many" />);
+    await heading("Elena Park needs you to check 2 things");
+
+    expect(screen.getByRole("status")).toHaveTextContent("Elena is still checking 1 more like these.");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("has no buttons for a single item when more are still being checked", async () => {
+    vi.spyOn(api, "getFamilyView").mockResolvedValue(batch(["waiting_family"], 2));
+    render(<FamilyView token="many" />);
+    await heading("Elena Park needs you to check 1 thing");
+
+    expect(screen.getByRole("status")).toHaveTextContent("Elena is still checking 2 more like these.");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

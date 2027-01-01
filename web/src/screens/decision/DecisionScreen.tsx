@@ -44,7 +44,13 @@ export function DecisionScreen(props: DecisionScreenProps) {
     <div className="narrow stack-lg decision">
       {panel === "approve" && <ApprovePanel key={action.id} {...shared} />}
       {panel === "confirm" && <ConfirmPanel key={action.id} {...shared} />}
-      {panel === "family" && <FamilyWaitPanel key={action.id} {...shared} familyName={state.family_name} onDone={onDone} />}
+      {panel === "family" && <FamilyWaitPanel
+          key={action.id}
+          {...shared}
+          actions={state.actions}
+          familyName={state.family_name}
+          onDone={onDone}
+        />}
       {panel === "outcome" && (
         <OutcomePanel key={action.id} action={action} headingRef={heading} familyName={state.family_name} onDone={onDone} />
       )}

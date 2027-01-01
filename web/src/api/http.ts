@@ -76,7 +76,8 @@ export const httpApi: Api = {
   cancel: (actionId) => call("POST", `/api/actions/${id(actionId)}/cancel`),
   createSignoffLink: (actionId) => call("POST", `/api/actions/${id(actionId)}/signoff-link`),
   getFamilyView: (token) => call("GET", `/api/family/${id(token)}`),
-  answerFamily: (token, approve) => call("POST", `/api/family/${id(token)}`, { approve }),
+  answerFamily: (token, approve, actionIds) =>
+    call("POST", `/api/family/${id(token)}`, actionIds ? { approve, action_ids: actionIds } : { approve }),
   getTally: () => call("GET", "/api/tally"),
   getContactCheck: () => call("GET", "/api/contact-check"),
   getResults: async () => {

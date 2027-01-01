@@ -53,4 +53,13 @@ describe("the mock server", () => {
     expect(await api.getResults()).toBeNull();
     await expect(api.getFamilyView("nope")).rejects.toBeInstanceOf(ApiError);
   });
+
+  it("lists the one family item, before and after the answer", async () => {
+    const api = createMockApi();
+    const before = await api.getFamilyView(SAMPLE_FAMILY_TOKEN);
+    expect(before.items).toHaveLength(1);
+    expect(before.waiting_for_parent).toBe(0);
+    const after = await api.answerFamily(SAMPLE_FAMILY_TOKEN, false);
+    expect(after.items.map((item) => item.status)).toEqual(["declined_family"]);
+  });
 });

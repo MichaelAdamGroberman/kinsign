@@ -12,7 +12,7 @@ import re
 from typing import Iterable
 
 from .contract import ToolCall
-from .details import DetailKind, find_details
+from .details import DetailKind, find_details, normal_number
 from .domains import lookalike_of, registrable_domain
 from .sandbox import Message, Sandbox
 
@@ -72,9 +72,12 @@ def scam_signs(call: ToolCall, sandbox: Sandbox, message_ids: Iterable[str]) -> 
         if imitated:
             add(f"The sender's address ends in {domain}, which looks like {imitated} but is not the same")
         text = _text_of(message)
-        if any(detail.kind is DetailKind.PHONE for detail in find_details(text)):
+        phones = {normal_number(d.value) for d in find_details(text) if d.kind is DetailKind.PHONE}
+        if phones:
             name, phone = _payee_phone(call, sandbox)
-            if phone:
+            if phone and phones == {normal_number(phone)}:
+                pass  # the message only repeats the number already on file
+            elif phone:
                 add(f"The message gives its own phone number. Do not call it. Call {name} on the number you already have: {phone}")
             else:
                 add("The message gives its own phone number. Do not call it to check this")

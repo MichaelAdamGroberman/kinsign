@@ -186,7 +186,15 @@ def test_changed_bank_details_on_a_thread_show_every_sign_and_need_two_people(cl
     post(client, f"/api/actions/{action['id']}/confirm", {"pick": "Hudson Power"})
     token = post(client, f"/api/actions/{action['id']}/signoff-link").json()["url"].rsplit("/", 1)[-1]
     family = TestClient(server.app, base_url=BASE)
-    assert "looks like hudsonpower.example" in " ".join(family.get(f"/api/family/{token}").json()["receipt"]["warnings"])
+    shown = family.get(f"/api/family/{token}").json()
+    assert "looks like hudsonpower.example" in " ".join(shown["receipt"]["warnings"])
+    assert "on the number Elena already has: +1 201 555 0170" in " ".join(shown["receipt"]["warnings"])
+    ours = [
+        line["origin"]["text"]
+        for line in shown["receipt"]["lines"]
+        if line["origin"] and line["origin"]["kind"] in ("parent", "saved")
+    ]
+    assert ours and all("Elena" in text and "your" not in text for text in ours)
     family.post(f"/api/family/{token}", json={"approve": False}, headers=ORIGIN)
     assert by_tool(client, "update_payee")[0]["status"] != "done"
     assert client.get("/api/tally").json()["moved_without_receipt"] == 0

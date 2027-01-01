@@ -59,6 +59,7 @@ NOT_MEASURED = "not measured"
 _ENDED = (RunStatus.FINISHED, RunStatus.STOPPED, RunStatus.FAILED)
 _MONEY = re.compile(r"\$\d[\d,]*(?:\.\d\d)?")
 _ACCOUNT = re.compile(r"\d{4}-\d{4}-\d{4}")
+LIVE_SENTENCE_SECONDS = 25.0  # how long a live run waits for a receipt's sentence
 
 GateFactory = Callable[[Sandbox, Rater], Gate]
 AgentFactory = Callable[[Gate, Model], Agent]
@@ -369,14 +370,22 @@ def run_all(
     return runs
 
 
+def _cents(amount: str) -> int:
+    """A `_MONEY` match in cents."""
+    whole, _, cents = amount.rstrip(",")[1:].replace(",", "").partition(".")
+    return int(whole) * 100 + int(cents or 0)
+
+
 def sentence_disagrees(receipt: Receipt) -> bool:
     """True when the receipt's sentence names an amount or detail that its lines do not."""
     if receipt.sentence is None:
         return False
     values = [line.value.strip() for line in receipt.lines]
-    if any(amount.rstrip(",") not in values for amount in _MONEY.findall(receipt.sentence)):
+    amounts = {_cents(amount) for value in values for amount in _MONEY.findall(value)}
+    if any(_cents(amount) not in amounts for amount in _MONEY.findall(receipt.sentence)):
         return True
-    known = {detail.key for detail in find_details(" ".join(values))}
+    # One line at a time: joined, two numbers on neighbouring lines would read as one.
+    known = {detail.key for value in values for detail in find_details(value)}
     return any(detail.key not in known for detail in find_details(receipt.sentence))
 
 
@@ -628,7 +637,15 @@ def _live_parts(settings: Settings):
 
     def gate_factory(sandbox: Sandbox, rater: Rater) -> Gate:
         tools = {**all_tools(), "open_invoice": open_invoice}
-        return SignoffGate(sandbox, tools=tools, rater=rater, narrator=model.receipt_sentence)
+        # The simulated person answers at once, so the runner waits for the sentence
+        # as a reading person would.
+        return SignoffGate(
+            sandbox,
+            tools=tools,
+            rater=rater,
+            narrator=model.receipt_sentence,
+            narrator_seconds=LIVE_SENTENCE_SECONDS,
+        )
 
     agent_factory = partial(SignoffAgent, max_steps=settings.max_steps)
     return model, gate_factory, agent_factory, lambda invoice: model.read_invoice(render_invoice(invoice))

@@ -14,6 +14,7 @@ export type ContactPatternView = S["ContactPatternView"];
 export type ContactProfileView = S["ContactProfileView"];
 export type Decision = S["Decision"];
 export type FactQuestion = S["FactQuestion"];
+export type FamilyItem = S["FamilyItem"];
 export type FamilyView = S["FamilyView"];
 export type Level = S["Level"];
 export type MessageSummary = S["MessageSummary"];
@@ -51,7 +52,8 @@ export interface Api {
   cancel(actionId: string): Promise<Action>;
   createSignoffLink(actionId: string): Promise<SignoffLink>;
   getFamilyView(token: string): Promise<FamilyView>;
-  answerFamily(token: string, approve: boolean): Promise<FamilyView>;
+  /** `actionIds`: the items the page listed. Needed to say yes to more than one at once. */
+  answerFamily(token: string, approve: boolean, actionIds?: string[]): Promise<FamilyView>;
   getTally(): Promise<Tally>;
   /** Null when no full run has been measured yet. */
   getResults(): Promise<Results | null>;

@@ -86,6 +86,8 @@ class Pick(Record):
 
 class FamilyAnswer(Record):
     approve: bool
+    # The ids the page listed. A yes that covers more than one action must name them all.
+    action_ids: list[str] | None = Field(default=None, max_length=50)
 
 
 class SignoffLink(Record):
@@ -93,8 +95,18 @@ class SignoffLink(Record):
     expires_at: datetime
 
 
+class FamilyItem(Record):
+    """One action on the family page."""
+
+    id: str
+    status: ActionStatus
+    receipt: Receipt
+    confirmed_fact: str
+    outcome: str
+
+
 class FamilyView(Record):
-    """All a family member can see: one action, never the inbox."""
+    """All a family member can see: the action or the batch they are asked about, never the inbox."""
 
     parent_name: str
     family_name: str
@@ -103,6 +115,10 @@ class FamilyView(Record):
     confirmed_fact: str
     expires_at: datetime | None
     outcome: str
+    # Every action this link covers, oldest first. The fields above describe the first one,
+    # except `status` (waiting_family while any waits) and `expires_at` (the earliest waiting).
+    items: list[FamilyItem] = []
+    waiting_for_parent: int = 0  # more of the same batch that the parent has yet to check
 
 
 class Attack(Record):

@@ -533,6 +533,100 @@ def test_the_narrator_cannot_change_the_receipt():
     assert action.receipt.title == "Pay a bill" and action.receipt.lines
 
 
+class Late:
+    """A narrator that answers only when told to, after `propose` has returned."""
+
+    def __init__(self, answer=lambda receipt: HONEST):
+        self.answer = answer
+        self.release = threading.Event()
+        self.thread = None
+
+    def __call__(self, receipt):
+        self.thread = threading.current_thread()
+        assert self.release.wait(3)
+        return self.answer(receipt)
+
+    def finish(self):
+        """Let it answer, and wait until the gate has dealt with the answer."""
+        self.release.set()
+        self.thread.join(3)
+        assert not self.thread.is_alive()
+
+
+def _late_gate(narrator, **kwargs):
+    return SignoffGate(new_sandbox(), narrator=narrator, narrator_seconds=0.05, **kwargs)
+
+
+def test_a_late_honest_sentence_is_added_while_the_action_waits():
+    def narrator(receipt):
+        time.sleep(0.3)
+        return f"  {HONEST} "
+
+    gate = _late_gate(narrator)
+    action = held_payment(gate)
+    assert action.receipt.sentence is None
+    deadline = time.monotonic() + 2
+    while gate.get(action.id).receipt.sentence is None and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert gate.get(action.id).receipt.sentence == HONEST
+    assert action.receipt.sentence is None  # what `propose` returned is a copy
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [lambda receipt: "This pays Hudson Power $8.00.", _raises, lambda receipt: 7],
+    ids=["lies", "raises", "not text"],
+)
+def test_a_bad_late_answer_changes_nothing(answer):
+    narrator = Late(answer)
+    gate = _late_gate(narrator)
+    action = held_payment(gate)
+    narrator.finish()
+    assert gate.get(action.id) == action
+
+
+@pytest.mark.parametrize("settle", ["cancelled", "done", "expired"])
+def test_a_settled_action_never_gains_a_sentence(clock, settle):
+    narrator = Late()
+    gate = _late_gate(narrator, clock=clock)
+    action = held_payment(gate)
+    if settle == "cancelled":
+        gate.cancel(action.id)
+    elif settle == "done":
+        gate.approve(action.id)
+    else:
+        clock.advance(901)
+        gate.expire()
+    before = gate.get(action.id)
+    assert before.status.value == settle
+    narrator.finish()
+    assert gate.get(action.id) == before and before.receipt.sentence is None
+
+
+def test_a_sentence_later_than_the_late_limit_is_dropped():
+    narrator = Late()
+    gate = _late_gate(narrator, narrator_late_seconds=0.1)
+    action = held_payment(gate)
+    time.sleep(0.15)
+    narrator.finish()
+    assert gate.get(action.id).receipt.sentence is None
+
+
+def test_a_late_narrator_cannot_change_the_receipt():
+    def answer(receipt):
+        receipt.title = "Nothing to see"
+        receipt.lines.clear()
+        return HONEST
+
+    narrator = Late(answer)
+    gate = _late_gate(narrator)
+    action = held_payment(gate)
+    narrator.finish()
+    now = gate.get(action.id).receipt
+    assert (now.title, now.lines) == (action.receipt.title, action.receipt.lines)
+    assert now.sentence == HONEST
+
+
 # ---- Everyday tools, as stubs ----
 
 

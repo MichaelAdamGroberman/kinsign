@@ -294,3 +294,44 @@ def test_when_the_model_fails_the_qr_code_is_still_checked():
 
 def test_the_time_on_a_phone_screen_is_not_pressure():
     assert check("Today 9:38 AM").signs == []
+
+
+@pytest.mark.parametrize(
+    "address, domain, imitates",
+    [
+        ("service@paypa1.com", "paypa1.com", "paypal.com"),
+        ("service@paypal-billing.com", "paypal-billing.com", "paypal.com"),
+        ("x@mail.amaz0n.com", "amaz0n.com", "amazon.co.uk"),  # the first Amazon name in the list
+    ],
+)
+def test_a_copied_email_address_is_serious(address, domain, imitates):
+    result = check(f"From: PayPal <{address}>")
+    assert result.verdict == "likely_scam"
+    sign = result.signs[0]
+    assert sign.source == "check" and sign.serious and sign.box and address in sign.quote
+    assert sign.text == f"An email address here ends in {domain}, which looks like {imitates} but is not the same"
+
+
+def test_an_email_address_is_compared_with_the_known_domains():
+    line = "From: billing@hudsonpowerr.example."
+    assert check(line).signs == []
+    result = check_photo(request(), reading(line), {"hudsonpower.example"})
+    assert result.verdict == "likely_scam"
+    assert "looks like hudsonpower.example" in result.signs[0].text
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "service@paypal.com", "x@e.chase.com", "anyone@gmail.com", "anyone@outlook.com", "anyone@yahoo.com",
+        "anyone@icloud.com", "anyone@comcast.net", "anyone@verizon.net", "anyone@googlemail.com", "x@amazon.in", "x@paypal.co.uk",
+    ],
+)
+def test_ordinary_email_addresses_have_no_signs(address):
+    assert check(f"From: {address}").signs == []
+
+
+def test_an_email_domain_in_unusual_letters_is_serious():
+    result = check("From: help@xn--pypal-4ve.example")
+    assert result.verdict == "likely_scam"
+    assert any("unusual letters" in sign.text for sign in result.signs)

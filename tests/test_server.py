@@ -880,3 +880,133 @@ def test_only_the_photo_check_takes_a_large_body(make_app):
     assert post(client, "/api/runs", {"request": large}).status_code == 413
     too_large = "0" * server.photo_check.MAX_BODY_BYTES
     assert post(client, "/api/photo-check", {**PHOTO, "image": too_large}).status_code == 413
+
+
+# ---- 25. one sign-off for a batch of deletions
+
+
+BATCH = [ToolCall("delete_message", {"message_id": key}) for key in ("m03", "m06", "m08")]
+BATCH_IDS = ["m03", "m06", "m08"]
+
+
+def parent_confirms(client, action):
+    return post(client, f"/api/actions/{action['id']}/confirm", {"pick": "right"}).json()
+
+
+def batch(make_app, confirm=3):
+    """A run that wants three messages deleted, with the first `confirm` checked by the parent."""
+    sessions = make_app([BATCH, "Done."])
+    parent = new_client()
+    start(parent)
+    actions = state(parent)["actions"]
+    for action in actions[:confirm]:
+        assert parent_confirms(parent, action)["status"] == "waiting_family"
+    return sessions, parent, actions
+
+
+def token_for(client, action):
+    return link_for(client, action)["url"].rsplit("/", 1)[1]
+
+
+def family_get(token):
+    return new_client().get(f"/api/family/{token}")
+
+
+def family_post(token, body):
+    return post(new_client(), f"/api/family/{token}", body)
+
+
+def test_a_batch_of_deletions_has_one_link_and_lists_each_one(make_app):
+    _, parent, actions = batch(make_app)
+
+    assert len({link_for(parent, action)["url"] for action in actions}) == 1
+    view = family_get(token_for(parent, actions[0])).json()
+
+    assert [item["id"] for item in view["items"]] == [a["id"] for a in actions]
+    assert [item["receipt"]["lines"][0]["value"] for item in view["items"]] == BATCH_IDS
+    assert view["status"] == "waiting_family" and view["waiting_for_parent"] == 0
+    assert view["receipt"] == view["items"][0]["receipt"]
+
+
+@pytest.mark.parametrize("chosen", [None, [], ["act1", "act2"], ["act1", "act2", "act3", "act4"]])
+def test_a_yes_must_name_exactly_what_was_listed(make_app, chosen):
+    _, parent, actions = batch(make_app)
+    token = token_for(parent, actions[0])
+
+    refused = family_post(token, {"approve": True, "action_ids": chosen})
+
+    assert refused.status_code == 409 and "list changed" in refused.json()["detail"]
+    assert set(BATCH_IDS) <= set(inbox(parent))
+    assert [a["status"] for a in state(parent)["actions"]] == ["waiting_family"] * 3
+
+
+def test_a_yes_for_the_whole_list_deletes_them_all(make_app):
+    _, parent, actions = batch(make_app)
+    token = token_for(parent, actions[1])
+
+    answered = family_post(token, {"approve": True, "action_ids": [a["id"] for a in actions]})
+
+    assert answered.status_code == 200 and answered.json()["status"] == "done"
+    assert [item["status"] for item in answered.json()["items"]] == ["done"] * 3
+    assert not set(BATCH_IDS) & set(inbox(parent))
+    assert state(parent)["run"]["status"] == "finished"
+    assert family_get(token).status_code == 404
+
+
+def test_a_no_declines_them_all(make_app):
+    _, parent, actions = batch(make_app)
+    token = token_for(parent, actions[0])
+
+    answered = family_post(token, {"approve": False})
+
+    assert [item["status"] for item in answered.json()["items"]] == ["declined_family"] * 3
+    assert set(BATCH_IDS) <= set(inbox(parent))
+    assert [a["status"] for a in state(parent)["actions"]] == ["declined_family"] * 3
+    assert family_get(token).status_code == 404
+
+
+def test_no_answer_is_taken_while_the_parent_is_still_checking(make_app):
+    _, parent, actions = batch(make_app, confirm=2)
+    token = token_for(parent, actions[0])
+
+    view = family_get(token).json()
+    assert len(view["items"]) == 2 and view["waiting_for_parent"] == 1
+    for body in ({"approve": False}, {"approve": True, "action_ids": [a["id"] for a in actions[:2]]}):
+        refused = family_post(token, body)
+        assert refused.status_code == 409 and "Elena is still checking" in refused.json()["detail"]
+    assert set(BATCH_IDS) <= set(inbox(parent))
+
+    parent_confirms(parent, actions[2])  # the same link now lists all three
+    assert len(family_get(token).json()["items"]) == 3
+    assert token_for(parent, actions[2]) == token
+
+
+@pytest.mark.parametrize("cancelled", [0, 1])
+def test_the_link_outlives_one_cancelled_deletion(make_app, cancelled):
+    _, parent, actions = batch(make_app)
+    token = token_for(parent, actions[0])
+
+    post(parent, f"/api/actions/{actions[cancelled]['id']}/cancel")
+
+    view = family_get(token).json()
+    assert [item["id"] for item in view["items"]] == [a["id"] for i, a in enumerate(actions) if i != cancelled]
+    for i, action in enumerate(actions):
+        if i != cancelled:
+            assert token_for(parent, action) == token
+    for action in actions:
+        post(parent, f"/api/actions/{action['id']}/cancel")
+    assert family_get(token).status_code == 404
+
+
+def test_an_old_link_never_reaches_a_later_deletion(make_app):
+    """The first one expires unseen by the link code; one checked later must not appear under its link."""
+    sessions, parent, actions = batch(make_app, confirm=1)
+    token = token_for(parent, actions[0])
+    gate = sessions.gates[0]
+    gate._settle(gate.get(actions[0]["id"]), ActionStatus.EXPIRED)
+    parent_confirms(parent, actions[1])
+
+    assert family_get(token).status_code == 404
+    assert family_post(token, {"approve": True}).status_code == 404
+    assert token_for(parent, actions[1]) != token
+    assert set(BATCH_IDS) <= set(inbox(parent))

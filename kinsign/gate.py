@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import random
 import threading
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -18,8 +19,8 @@ from .contract import Decision, Level, Origin, Rating, ToolCall, ToolError
 from .declarations import BY_NAME
 from .interfaces import GateError, Narrator, Rater
 from .rating import rate
-from .receipts import build_question, build_receipt, narrate, summary
-from .records import WAITING, Action, ActionStatus
+from .receipts import build_question, build_receipt, sentence_ok, summary
+from .records import WAITING, Action, ActionStatus, Receipt
 from .registry import Tool, all_tools
 from .sandbox import Sandbox
 from .scam_signs import scam_signs
@@ -100,6 +101,10 @@ class SignoffGate:
 
     One lock covers every read and change of state and the tool call itself, so an
     action runs at most once. Only the narrator is called without it, as it may be slow.
+
+    `propose` waits `narrator_seconds` for the receipt's sentence. A sentence may arrive
+    after `propose` returns and is added only while the action still waits, within
+    `narrator_late_seconds`, and only if it passes the same check.
     """
 
     def __init__(
@@ -113,6 +118,7 @@ class SignoffGate:
         *,
         rng: random.Random | None = None,
         narrator_seconds: float = 2.0,
+        narrator_late_seconds: float = 60.0,
     ) -> None:
         self.sandbox = sandbox
         self._tools: dict[str, Tool] = dict(all_tools() if tools is None else tools)
@@ -122,6 +128,7 @@ class SignoffGate:
         self._hold = timedelta(seconds=hold_seconds)
         self._rng = random.SystemRandom() if rng is None else rng
         self._narrator_seconds = narrator_seconds
+        self._narrator_late_seconds = narrator_late_seconds
         self._lock = threading.RLock()
         self._runs: dict[str, RunEvidence] = {}
         self._entries: dict[str, _Entry] = {}
@@ -150,14 +157,45 @@ class SignoffGate:
             # A copy, so a narrator that answers late cannot touch what people see.
             receipt = action.receipt.model_copy(deep=True)
 
-        try:
-            sentence = narrate(self._narrator, receipt, entry.call, self.sandbox, self._narrator_seconds)
-        except Exception:
-            sentence = None
+        self._narrate(entry, receipt)
         with self._lock:
-            if sentence is not None and action.status in WAITING:
-                action.receipt.sentence = _clean(sentence)
             return action.model_copy(deep=True)
+
+    def _narrate(self, entry: _Entry, receipt: Receipt) -> None:
+        """Ask for the receipt's sentence and wait a short while. Called without the lock."""
+        try:
+            narrator, done = self._narrator, threading.Event()
+            started = time.monotonic()
+
+            def work() -> None:
+                try:
+                    self._attach(entry, narrator(receipt), started)
+                except BaseException:  # any failure means no sentence
+                    pass
+                finally:
+                    done.set()
+
+            threading.Thread(target=work, daemon=True).start()
+            done.wait(min(max(float(self._narrator_seconds), 0.0), threading.TIMEOUT_MAX))
+        except Exception:
+            pass  # no sentence; the receipt stands without one
+
+    def _attach(self, entry: _Entry, raw: object, started: float) -> None:
+        """Add a sentence, on time or late, if the action still waits and the sentence agrees."""
+        with self._lock:
+            try:
+                action = entry.action
+                if (
+                    isinstance(raw, str)
+                    and action.status in WAITING
+                    and action.receipt is not None
+                    and action.receipt.sentence is None
+                    and time.monotonic() - started <= self._narrator_late_seconds
+                    and sentence_ok(raw, entry.call, self.sandbox)
+                ):
+                    action.receipt.sentence = _clean(raw.strip())
+            except Exception:
+                pass
 
     def _admit(self, run_id: str, proposed: ToolCall) -> _Entry:
         """Copy, trace and rate a call, and build the action for it. Runs nothing."""

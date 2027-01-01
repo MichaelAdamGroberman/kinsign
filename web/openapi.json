@@ -1409,6 +1409,21 @@
           "approve": {
             "type": "boolean",
             "title": "Approve"
+          },
+          "action_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Ids"
           }
         },
         "additionalProperties": false,
@@ -1417,6 +1432,39 @@
           "approve"
         ],
         "title": "FamilyAnswer"
+      },
+      "FamilyItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ActionStatus"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/Receipt"
+          },
+          "confirmed_fact": {
+            "type": "string",
+            "title": "Confirmed Fact"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "receipt",
+          "confirmed_fact",
+          "outcome"
+        ],
+        "title": "FamilyItem",
+        "description": "One action on the family page."
       },
       "FamilyView": {
         "properties": {
@@ -1453,6 +1501,19 @@
           "outcome": {
             "type": "string",
             "title": "Outcome"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          },
+          "waiting_for_parent": {
+            "type": "integer",
+            "title": "Waiting For Parent",
+            "default": 0
           }
         },
         "additionalProperties": false,
@@ -1467,7 +1528,7 @@
           "outcome"
         ],
         "title": "FamilyView",
-        "description": "All a family member can see: one action, never the inbox."
+        "description": "All a family member can see: the action or the batch they are asked about, never the inbox."
       },
       "HTTPValidationError": {
         "properties": {

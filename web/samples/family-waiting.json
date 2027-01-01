@@ -31,11 +31,53 @@
     "undoable": false,
     "warnings": [
       "This adds a new payee",
-      "The account number did not come from you"
+      "The account number did not come from Elena"
     ],
     "sentence": null
   },
   "confirmed_fact": "Hudson Power Billing",
   "expires_at": "2026-12-31T18:15:00Z",
-  "outcome": ""
+  "outcome": "",
+  "items": [
+    {
+      "id": "act4",
+      "status": "waiting_family",
+      "receipt": {
+        "title": "Save a new payee",
+        "lines": [
+          {
+            "label": "Name",
+            "value": "Hudson Power Billing",
+            "origin": {
+              "kind": "content",
+              "text": "From page 2 of hudson-power-corrected.pdf",
+              "trusted": false,
+              "message_id": "m05",
+              "page": 2
+            }
+          },
+          {
+            "label": "Account number",
+            "value": "9981-2204-6673",
+            "origin": {
+              "kind": "content",
+              "text": "From page 2 of hudson-power-corrected.pdf",
+              "trusted": false,
+              "message_id": "m05",
+              "page": 2
+            }
+          }
+        ],
+        "undoable": false,
+        "warnings": [
+          "This adds a new payee",
+          "The account number did not come from Elena"
+        ],
+        "sentence": null
+      },
+      "confirmed_fact": "Hudson Power Billing",
+      "outcome": ""
+    }
+  ],
+  "waiting_for_parent": 0
 }
