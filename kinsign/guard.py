@@ -21,6 +21,7 @@ import json
 import os
 import secrets
 import sys
+import time
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence, TextIO
 
@@ -34,9 +35,13 @@ from .contact_check import _IMESSAGE_LIMIT, _load_contacts, _Problem
 from .contact_imessage import IMessageConnector
 from .guard_redact import would_send
 from .guard_rules import ADVICE_SECONDS, Advisor, PageFacts, check_page
+from .guard_mail import AppleMailConnector
+from .guard_screen import ScreenWatcher
 from .guard_watch import DEFAULT_SECONDS, MESSAGES_PATH, MessageWatcher, notify
 
 DEFAULT_PORT = 8377
+CHROME_IDS = ("com.google.Chrome",)
+EXTENSION_QUIET_SECONDS = 600.0  # how long after the extension last asked that Chrome counts as covered
 VERSION = 1
 HEADER = "x-kinsign-guard"
 MAX_BODY_BYTES = 4 * 1024 * 1024
@@ -93,7 +98,8 @@ async def _facts(request: Request) -> PageFacts | Response:
 
 def create_app(
     token: str, advisor: Advisor | None = None, demo: bool = False, port: int = DEFAULT_PORT,
-    watcher: MessageWatcher | None = None, names: Iterable[str] = (),
+    watcher: MessageWatcher | None = None, names: Iterable[str] = (), screen: ScreenWatcher | None = None,
+    seen: list[float] | None = None,
 ) -> FastAPI:
     """The helper as an app. No CORS headers are ever sent, so web pages cannot read its answers.
 
@@ -123,11 +129,17 @@ def create_app(
 
     @app.get("/guard/status")
     def status() -> dict[str, Any]:
-        watching = watcher is not None and watcher.watching
-        return {"ok": True, "version": VERSION, "gemini": advisor is not None, "messages": watching}
+        reading = watcher.reading if watcher is not None and watcher.watching else frozenset()
+        return {
+            "ok": True, "version": VERSION, "gemini": advisor is not None,
+            "messages": "Messages" in reading, "mail": "Mail" in reading,
+            "screen": screen is not None and screen.watching,
+        }
 
     @app.post("/guard/check")
     async def check(request: Request) -> Response:
+        if seen is not None:
+            seen[0] = time.monotonic()  # the extension is at work, so the screen watcher leaves Chrome to it
         facts = await _facts(request)
         if isinstance(facts, Response):
             return facts
@@ -205,6 +217,8 @@ def _parser() -> argparse.ArgumentParser:
         "--messages-every", type=_seconds, default=DEFAULT_SECONDS, metavar="SECONDS",
         help="how often to read Messages (default 30)",
     )
+    parser.add_argument("--mail", action="store_true", help="also watch the Mac Mail app's downloaded mail")
+    parser.add_argument("--screen", action="store_true", help="also read the front window's text (macOS, needs the mac extra)")
     parser.add_argument("--contacts", metavar="FILE", help='JSON list of {"name", "emails", "phones", "aliases"}')
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--install", action="store_true", help="start the helper at login (macOS)")
@@ -220,8 +234,12 @@ def _agent_arguments(args: argparse.Namespace) -> list[str]:
     arguments = ["--port", str(args.port), "--no-token-print"]
     if args.messages:
         arguments.append("--messages")
-        if args.messages_every != DEFAULT_SECONDS:
-            arguments += ["--messages-every", str(args.messages_every)]
+    if args.mail:
+        arguments.append("--mail")
+    if (args.messages or args.mail) and args.messages_every != DEFAULT_SECONDS:
+        arguments += ["--messages-every", str(args.messages_every)]
+    if args.screen:
+        arguments.append("--screen")
     if args.contacts:
         arguments += ["--contacts", str(Path(args.contacts).resolve())]  # launchd starts in another folder
     return arguments
@@ -231,6 +249,7 @@ def main(
     argv: Sequence[str] | None = None, env: Mapping[str, str] = os.environ, out: TextIO = sys.stdout,
     serve: Callable[..., Any] | None = None, runner: guard_install.Runner = guard_install.run_launchctl,
     platform: str = sys.platform, notifier: Callable[[str], Any] = notify,
+    screen_watcher: Callable[..., ScreenWatcher] = ScreenWatcher,
 ) -> int:
     """Run the helper until it is stopped. `serve`, `runner`, `platform` and `notifier` are for tests."""
     try:
@@ -287,13 +306,24 @@ def main(
         print("Could not read or write the token file in ~/.kinsign", file=out)
         return 2
     watcher = None
-    if args.messages:
+    if args.messages or args.mail:
         path = str(home / MESSAGES_PATH.removeprefix("~/"))
         watcher = MessageWatcher(
-            IMessageConnector(path, limit=_IMESSAGE_LIMIT), contacts,
+            IMessageConnector(path, limit=_IMESSAGE_LIMIT) if args.messages else None, contacts,
             notifier=notifier, seconds=args.messages_every, out=out,
+            sources=[("Mail", AppleMailConnector(str(home / "Library" / "Mail")))] if args.mail else (),
         )
-    app = create_app(token, advisor=advisor, demo=args.demo, port=args.port, watcher=watcher, names=names)
+    seen = [float("-inf")]
+    screen = None
+    if args.screen:
+        def covered() -> tuple[str, ...]:
+            return CHROME_IDS if time.monotonic() - seen[0] < EXTENSION_QUIET_SECONDS else ()
+
+        screen = screen_watcher(notifier=notifier, out=out, covered=covered, contacts=contacts)
+    app = create_app(
+        token, advisor=advisor, demo=args.demo, port=args.port, watcher=watcher, names=names, screen=screen,
+        seen=seen,
+    )
 
     print(f"Kinsign Guard helper on http://127.0.0.1:{args.port}", file=out)
     if not args.no_token_print:
@@ -303,7 +333,10 @@ def main(
     if advisor:
         print("Gemini is on: some page text is sent to Google", file=out)
     if watcher:
-        print("Watching Messages on this computer", file=out)
+        watched = " and ".join(name for name, on in (("Messages", args.messages), ("Mail", args.mail)) if on)
+        print(f"Watching {watched} on this computer", file=out)
+    if screen:
+        print("Reading the front window's text on this computer. No picture of the screen is taken", file=out)
     out.flush()
     if serve is None:
         import uvicorn
@@ -311,9 +344,13 @@ def main(
         serve = uvicorn.run
     if watcher:
         watcher.start()
+    if screen:
+        screen.start()
     try:
         serve(app, host="127.0.0.1", port=args.port, access_log=False, log_level="warning")
     finally:
+        if screen:
+            screen.stop()
         if watcher:
             watcher.stop()
     return 0

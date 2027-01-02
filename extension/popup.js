@@ -49,7 +49,10 @@ async function show() {
     return;
   }
   $('state').textContent = 'The guard is on';
-  $('messages').textContent = `Messages watching: ${status.messages ? 'on' : 'off'}`;
+  const on = (value) => (value ? 'on' : 'off');
+  $('messages').textContent = `Messages watching: ${on(status.messages)}`;
+  $('watching').textContent = `Mail watching: ${on(status.mail)}. Screen reading: ${on(status.screen)}.`;
+  $('watching').hidden = false;
   $('messages').hidden = false;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   tabId = tab && tab.id;

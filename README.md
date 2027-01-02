@@ -36,8 +36,9 @@ your own messages, and the limits.
 
 A helper that stays running on your own computer, with a Chrome extension. It
 steps in before you type a password into a copy of a site, open a disguised link,
-install a remote-control program or paste a command a page told you to run. It can
-also watch Mac Messages. Code decides, and nothing leaves the computer unless you
+install a remote-control program or paste a command a page told you to run. On a
+Mac it can also watch Messages and Mail and read the words in the window in front,
+with no screenshot and no listening. Code decides, and nothing leaves the computer unless you
 turn Gemini on. Try it with made-up pages:
 
     python -m kinsign.guard --demo

@@ -1,17 +1,22 @@
-"""Watches the Mac Messages database and shows one notification for a dangerous new message.
+"""Watches Messages, and other sources such as Mail, and notifies of a dangerous new message.
 
-It reads through IMessageConnector, which opens the database read-only, and judges with the
-contact check's own rules. No network, no model, and nothing of its own written to disk. The
-mark of what has been seen is kept in memory only.
+It reads through connectors that only read, and judges with the contact check's own rules.
+Everything read goes into one picture of the contacts, so a person known by text is known by
+email too. No network, no model, and nothing of its own written to disk. The mark of what has
+been seen is kept in memory only.
 
 Limits worth knowing:
 - Not tried on a real Mac. Reading needs Full Disk Access.
 - A message that arrived while the watcher was not running is never announced.
-- Only what the contact check calls danger is announced, so milder warnings stay silent.
+- What the contact check calls danger is announced, and two more cases: a request for money
+  together with a request to keep quiet, and an email address that copies a well-known
+  company's. Other milder warnings stay silent. A reply address at the sender's own domain is
+  not announced.
 - The notification shows the sender's address and the reason on screen, and the address is
-  briefly visible in the process list of this computer. The message's words are never in it.
-- If the database cannot be read, that is said once on `out`. Started at login, nobody sees
-  `out`; the helper's status then says the Messages watcher is not running.
+  briefly visible in the process list of this computer. The message's words and subject are
+  never in it.
+- If a source cannot be read, that is said once on `out` and the others are still watched.
+  Started at login, nobody sees `out`; `reading` says which sources work.
 """
 from __future__ import annotations
 
@@ -20,11 +25,13 @@ import sys
 import threading
 import unicodedata
 from datetime import datetime, timedelta
-from typing import Any, Callable, Iterable, TextIO
+from typing import Any, Callable, Iterable, Sequence, TextIO
 
 from .contact_check import _IMESSAGE_LIMIT, _IMESSAGE_PATH, _is_new
 from .contact_imessage import IMessageConnector
 from .contact_patterns import find_patterns
+from .domains import lookalike_of, registrable_domain
+from .photo_check import GENUINE_MAIL_DOMAINS, IMITATED_DOMAINS, _ORDINARY_WORDS
 from .contacts import (
     Communication, Connector, ConnectorError, KnownContact, Severity, build_profiles, check_all,
 )
@@ -69,28 +76,109 @@ def _row(item: Communication) -> int:
     return int(tail) if tail.isdigit() else 0
 
 
+class _RowMark:
+    """For Messages: new means a higher database row than any seen at the first read."""
+
+    def __init__(self, items: Sequence[Communication]) -> None:
+        self._row = max((_row(i) for i in items), default=0)
+        self._when = max((i.when for i in items), default="")
+
+    def new(self, items: Sequence[Communication]) -> set[str]:
+        oldest = _a_day_before(self._when)
+        return {
+            i.id for i in items
+            if _row(i) > self._row and i.direction == "in" and (not i.when or i.when >= oldest)
+        }
+
+    def advance(self, items: Sequence[Communication]) -> None:
+        self._row = max([self._row, *map(_row, items)])
+        self._when = max([self._when, *(i.when for i in items)])
+
+
+class _SeenMark:
+    """For other sources: new means an id not seen before, dated after the day before the start."""
+
+    def __init__(self, items: Sequence[Communication]) -> None:
+        self._seen = {i.id for i in items}
+        self._oldest = _a_day_before(datetime.now().isoformat(timespec="seconds"))
+
+    def new(self, items: Sequence[Communication]) -> set[str]:
+        return {
+            i.id for i in items
+            if i.id not in self._seen and i.direction == "in" and (not i.when or i.when >= self._oldest)
+        }
+
+    def advance(self, items: Sequence[Communication]) -> None:
+        self._seen.update(i.id for i in items)
+
+
+def _a_day_before(when: str) -> str:
+    try:
+        return (datetime.fromisoformat(when) - _LATE).isoformat(timespec="seconds")
+    except (ValueError, OverflowError):
+        return ""
+
+
+_PAY_AND_HUSH = frozenset({"asks_for_money", "asks_for_secrecy"})
+
+
+def _mail_domain(address: str) -> str:
+    return registrable_domain(address.rsplit("@", 1)[1].strip().lower()) if "@" in address else ""
+
+
+def _same_company_reply(flag: Any, message: Communication) -> bool:
+    """True for a reply address at the sender's own domain, as billing@ and no-reply@ often are."""
+    if flag.code != "reply_to_differs":
+        return False
+    sender, reply = _mail_domain(message.address), _mail_domain(message.reply_to)
+    return bool(sender) and sender == reply
+
+
+def _imitated_company(message: Communication) -> str:
+    """Words for an email whose address copies a well-known company's, else ""."""
+    domain = _mail_domain(message.address) if message.channel == "email" else ""
+    if not domain or domain in IMITATED_DOMAINS or domain in GENUINE_MAIL_DOMAINS:
+        return ""
+    imitates = lookalike_of(_ORDINARY_WORDS.sub("x", domain), IMITATED_DOMAINS)
+    return f"The address ends in {domain}, which looks like {imitates} but is not the same" if imitates else ""
+
+
 class MessageWatcher:
-    """Reads every so often and announces new dangerous messages. Gemini is never used."""
+    """Reads every so often and announces new dangerous messages. Gemini is never used.
+
+    `connector` is the Messages database. `sources` adds (name, connector) pairs, such as
+    ("Mail", AppleMailConnector()). With neither, only Messages is watched.
+    """
 
     def __init__(
         self, connector: Connector | None = None, contacts: Iterable[KnownContact] = (),
         notifier: Notifier = notify, seconds: float = DEFAULT_SECONDS, out: TextIO = sys.stdout,
+        sources: Sequence[tuple[str, Connector]] = (),
     ) -> None:
-        self._connector = connector or IMessageConnector(MESSAGES_PATH, limit=_IMESSAGE_LIMIT)
+        if connector is None and not sources:
+            connector = IMessageConnector(MESSAGES_PATH, limit=_IMESSAGE_LIMIT)
+        self._sources = ([("Messages", connector)] if connector is not None else []) + list(sources)
+        if len({name for name, _ in self._sources}) != len(self._sources):
+            raise ValueError("each source needs its own name")
         self._contacts = list(contacts)
         self._notifier = notifier
         self._seconds = seconds
         self._out = out
-        self._mark: tuple[int, str] | None = None  # newest row and time seen
-        self._readable = False
+        self._marks: dict[str, _RowMark | _SeenMark] = {}
+        self._reading: frozenset[str] = frozenset()
         self._said: set[str] = set()
         self._stopping = threading.Event()
         self._thread: threading.Thread | None = None
 
     @property
+    def reading(self) -> frozenset[str]:
+        """Names of the sources that were read and checked at the last poll."""
+        return self._reading
+
+    @property
     def watching(self) -> bool:
-        """True while the thread runs and its last read worked."""
-        return self._readable and self._thread is not None and self._thread.is_alive()
+        """True while the thread runs and at least one source worked at the last poll."""
+        return bool(self._reading) and self._thread is not None and self._thread.is_alive()
 
     def start(self) -> None:
         self._thread = threading.Thread(target=self._loop, name="kinsign-messages", daemon=True)
@@ -117,18 +205,22 @@ class MessageWatcher:
             pass
 
     def poll(self) -> int:
-        """One read. Gives back the number of notifications shown. Never raises."""
+        """One read of every source. Gives back the number of notifications shown. Never raises."""
+        read: dict[str, tuple[Connector, list[Communication]]] = {}
+        for name, connector in self._sources:
+            try:
+                read[name] = (connector, list(connector.read()))
+            except ConnectorError as error:  # its words are safe to show
+                self._say_once(f"{name}: {error}")
+            except Exception:  # its text could quote a message, so it is not shown
+                self._say_once(f"{name}: the check failed")
         try:
-            alerts = self._look()
-        except ConnectorError as error:  # its words are safe to show
-            self._readable = False
-            self._say_once(f"Messages: {error}")
+            alerts = self._look(read)
+        except Exception:  # as above
+            self._reading = frozenset()
+            self._say_once(f"{' and '.join(name for name, _ in self._sources)}: the check failed")
             return 0
-        except Exception:  # its text could quote a message, so it is not shown
-            self._readable = False
-            self._say_once("Messages: the check failed")
-            return 0
-        self._readable = True
+        self._reading = frozenset(read)
         shown = 0
         for alert in alerts:
             try:
@@ -138,24 +230,19 @@ class MessageWatcher:
                 self._say_once("Messages: a notification could not be shown")
         return shown
 
-    def _look(self) -> list[str]:
-        items = list(self._connector.read())
-        if self._mark is None:  # the first read only sets the mark
-            self._mark = (
-                max((_row(i) for i in items), default=0),
-                max((i.when for i in items), default=""),
-            )
-            return []
-        row, when = self._mark
-        try:
-            oldest = (datetime.fromisoformat(when) - _LATE).isoformat(timespec="seconds")
-        except (ValueError, OverflowError):
-            oldest = ""
-        fresh = [i for i in items if _row(i) > row]
-        new = {i.id for i in fresh if i.direction == "in" and (not i.when or i.when >= oldest)}
-        alerts = self._judge(items, new) if new else []
-        if fresh:  # moved only after judging, so a failed check is tried again
-            self._mark = (max(map(_row, fresh)), max(when, *(i.when for i in fresh)))
+    def _look(self, read: dict[str, tuple[Connector, list[Communication]]]) -> list[str]:
+        new: set[str] = set()
+        for name, (_, items) in read.items():
+            if name in self._marks:
+                new |= self._marks[name].new(items)
+        everything = [item for _, items in read.values() for item in items]
+        alerts = self._judge(everything, new) if new else []
+        for name, (connector, items) in read.items():  # moved only after judging, so a failure is tried again
+            if name in self._marks:
+                self._marks[name].advance(items)
+            else:  # the first read of a source only sets its mark
+                kind = _RowMark if getattr(connector, "name", "") == "imessage" else _SeenMark
+                self._marks[name] = kind(items)
         return alerts
 
     def _judge(self, items: list[Communication], new: set[str]) -> list[str]:
@@ -173,9 +260,16 @@ class MessageWatcher:
             if message.id not in new:
                 continue
             reason = next((p.reason for p in patterns if message.id in p.item_ids), "")
-            if result.severity is Severity.DANGER:
-                reason = result.flags[0].reason
+            danger = [f for f in result.flags if f.severity is Severity.DANGER and not _same_company_reply(f, message)]
+            codes = {f.code for f in result.flags}
+            if danger:
+                reason = danger[0].reason
+            elif not reason and _PAY_AND_HUSH <= codes:
+                reason = "It asks for money or gift cards and asks you to keep it quiet. Check with them another way first"
+            elif not reason:
+                reason = _imitated_company(message)
             if reason:
                 sender = _one_line(message.address, _ADDRESS_LIMIT) or "an unknown sender"
-                alerts.append(_one_line(f"Message from {sender}. {reason}", _TEXT_LIMIT))
+                kind = "Email" if message.channel == "email" else "Message"
+                alerts.append(_one_line(f"{kind} from {sender}. {reason}", _TEXT_LIMIT))
         return alerts

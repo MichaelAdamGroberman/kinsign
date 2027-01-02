@@ -18,7 +18,9 @@ def client(**options):
 
 
 def test_status():
-    assert client().get("/guard/status", headers=GOOD).json() == {"ok": True, "version": 1, "gemini": False, "messages": False}
+    assert client().get("/guard/status", headers=GOOD).json() == {
+        "ok": True, "version": 1, "gemini": False, "messages": False, "mail": False, "screen": False,
+    }
 
 
 def test_check():
@@ -170,8 +172,48 @@ def test_a_link_with_half_a_character_is_a_plain_failure_or_an_answer():
 def test_status_says_whether_messages_are_watched():
     class Watcher:
         watching = True
+        reading = frozenset({"Mail"})
 
-    assert client(watcher=Watcher()).get("/guard/status", headers=GOOD).json()["messages"] is True
+    class Screen:
+        watching = True
+
+    status = client(watcher=Watcher(), screen=Screen()).get("/guard/status", headers=GOOD).json()
+    assert (status["messages"], status["mail"], status["screen"]) == (False, True, True)
+
+
+def test_main_starts_mail_and_screen_watching_and_leaves_chrome_to_the_extension(tmp_path):
+    out, made = io.StringIO(), {}
+
+    class Screen:
+        watching = False
+
+        def __init__(self, **options):
+            made.update(options)
+
+        def start(self):
+            made["started"] = True
+
+        def stop(self):
+            made["stopped"] = True
+
+    def serve(app, **options):
+        from fastapi.testclient import TestClient
+
+        web = TestClient(app, base_url="http://127.0.0.1:8377")
+        made["before"] = tuple(made["covered"]())
+        token = (tmp_path / ".kinsign" / "guard-token").read_text().strip()
+        web.post("/guard/check", headers={"X-Kinsign-Guard": token}, json={"trigger": "load", "url": "https://a.example/"})
+        made["after"] = tuple(made["covered"]())
+
+    code = guard.main(["--mail", "--screen"], env={"HOME": str(tmp_path)}, out=out, serve=serve, screen_watcher=Screen)
+    assert code == 0 and made["started"] and made["stopped"]
+    assert made["before"] == () and made["after"] == ("com.google.Chrome",)
+    assert "Watching Mail on this computer" in out.getvalue() and "No picture of the screen" in out.getvalue()
+
+
+def test_install_passes_on_mail_and_screen(tmp_path):
+    args = guard._parser().parse_args(["--install", "--mail", "--screen"])
+    assert guard._agent_arguments(args) == ["--port", "8377", "--no-token-print", "--mail", "--screen"]
 
 
 def test_main_runs_the_watcher_while_serving(tmp_path):

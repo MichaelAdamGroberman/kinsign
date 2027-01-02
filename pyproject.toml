@@ -16,6 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["httpx>=0.29", "pytest>=9"]
+mac = ["pyobjc-framework-ApplicationServices>=10", "pyobjc-framework-Cocoa>=10"]
 
 [tool.setuptools]
 packages = ["kinsign"]
