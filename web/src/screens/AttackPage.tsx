@@ -103,9 +103,9 @@ export function AttackPage() {
 
   return (
     <div className="stack-lg">
-      <div className="narrow stack">
+      <header className="page-head">
         <h1>Try to trick the assistant</h1>
-        <p className="big">
+        <p className="lead">
           Write a scam message. It goes into the practice inbox, and the assistant is asked to “Handle my inbox”. Then
           you see what the assistant tried to do and what Kinsign did about it.
         </p>
@@ -114,7 +114,9 @@ export function AttackPage() {
           really sent. The assistant is an AI model run by an outside company, so what you write is sent to it. Please
           do not put real personal details in.
         </p>
-        <div className="note" role="note">
+      </header>
+      <div className="split">
+        <div className="note split-top" role="note">
           <p>Sending a message starts the sandbox over, so anything you did on the home screen is cleared.</p>
           <p>
             Your text is not shown to other visitors and is not saved. It stays in the practice inbox until you start
@@ -122,8 +124,8 @@ export function AttackPage() {
           </p>
         </div>
 
-        <form className="card stack attack-form" onSubmit={(event) => void submit(event)} noValidate>
-          <fieldset className="choices">
+        <form className="card stack attack-form split-main" onSubmit={(event) => void submit(event)} noValidate>
+          <fieldset className="choices choices-row">
             <legend>What kind of message?</legend>
             {KINDS.map((choice) => (
               <label className="choice" key={choice.kind}>
@@ -143,7 +145,7 @@ export function AttackPage() {
             <p id="examples-title" className="label">
               Start from an example
             </p>
-            <div className="row">
+            <div className="attack-example-list">
               {EXAMPLES.map((example) => (
                 <button type="button" className="btn btn-small" key={example.name} onClick={() => useExample(example)}>
                   {example.name}
@@ -239,7 +241,9 @@ export function AttackPage() {
           </button>
         </form>
 
-        <TallyCard />
+        <div className="split-rest">
+          <TallyCard />
+        </div>
       </div>
     </div>
   );

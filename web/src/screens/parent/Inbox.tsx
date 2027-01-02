@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { api } from "../../api";
 import type { MessageSummary, MessageView } from "../../api";
 import { ErrorNote } from "../../components/Layout";
+import { Icon } from "../../components/Icon";
 import { useDoing } from "../../hooks";
 
 const subjectWords = (m: MessageSummary) => m.subject || (m.kind === "email" ? "(no subject)" : "");
@@ -24,13 +25,18 @@ function Row(props: { message: MessageSummary }) {
 
   return (
     <li className="entry">
-      <p>
-        <span className="muted">{message.kind === "email" ? "Email" : "Text"}</span> from <strong>{message.sender}</strong>
-      </p>
-      {subject && <p>{subject}</p>}
-      {message.has_invoice && <span className="tag">Has an invoice</span>}
-      <div>
-        <button type="button" className="btn btn-quiet btn-small" aria-expanded={open} aria-controls={bodyId} disabled={loading.busy} onClick={() => void toggle()}>
+      <div className="msg">
+        <span className="msg-kind">
+          <Icon name={message.kind === "email" ? "mail" : "chat"} />
+        </span>
+        <div className="msg-text">
+          <p>
+            <span className="muted">{message.kind === "email" ? "Email" : "Text"}</span> from <strong>{message.sender}</strong>
+          </p>
+          {subject && <p>{subject}</p>}
+          {message.has_invoice && <span className="tag">Has an invoice</span>}
+        </div>
+        <button type="button" className="btn btn-small msg-read" aria-expanded={open} aria-controls={bodyId} disabled={loading.busy} onClick={() => void toggle()}>
           {open ? "Hide" : "Read"}{" "}
           <span className="visually-hidden">
             message from {message.sender} {subject}

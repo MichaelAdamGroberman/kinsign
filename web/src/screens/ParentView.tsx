@@ -76,9 +76,12 @@ export function ParentView() {
 
   return (
     <div className="parent stack-lg">
-      <h1 ref={heading} tabIndex={-1}>
-        Hello, {firstName}
-      </h1>
+      <header className="page-head">
+        <h1 ref={heading} tabIndex={-1}>
+          Hello, {firstName}
+        </h1>
+        <p className="lead">Ask for help below. Anything that matters waits for your yes first.</p>
+      </header>
       <ErrorNote>{error}</ErrorNote>
       {state.actions.filter(isWaiting).map((action) => (
         <div key={action.id} className="note note-calm row">
@@ -92,24 +95,32 @@ export function ParentView() {
           </button>
         </div>
       ))}
-      <TaskCard
-        runActive={runActive}
-        onStarted={async () => {
-          forget();
-          await refresh();
-        }}
-      />
-      <RunCard state={state} onOpen={setFocusId} />
-      <Week state={state} />
-      <section className="card stack" aria-labelledby="account-title">
-        <h2 id="account-title">Your account</h2>
-        <p className="muted">Practice money, not real</p>
-        <p className="big">Balance: {state.balance}</p>
-        <p>
-          Payments above {state.payment_limit} need {state.family_name} to agree as well.
-        </p>
-      </section>
-      <Inbox messages={state.messages} />
+      <div className="dash">
+        <div className="dash-main stack-lg">
+          <TaskCard
+            runActive={runActive}
+            onStarted={async () => {
+              forget();
+              await refresh();
+            }}
+          />
+          <RunCard state={state} onOpen={setFocusId} />
+        </div>
+        <div className="dash-side stack-lg">
+          <section className="account" aria-labelledby="account-title">
+            <h2 id="account-title">Your account</h2>
+            <p className="account-balance">Balance: {state.balance}</p>
+            <p className="account-note">Practice money, not real</p>
+            <p className="account-rule">
+              Payments above {state.payment_limit} need {state.family_name} to agree as well.
+            </p>
+          </section>
+          <Week state={state} />
+        </div>
+        <div className="dash-inbox">
+          <Inbox messages={state.messages} />
+        </div>
+      </div>
       <StartOver
         onReset={(fresh) => {
           forget();

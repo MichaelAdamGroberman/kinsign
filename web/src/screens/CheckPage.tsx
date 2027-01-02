@@ -145,14 +145,14 @@ export function CheckPage() {
   };
 
   return (
-    <div className="narrow stack-lg">
-      <div className="stack">
+    <div className="stack-lg">
+      <div className="page-head">
         <h1>Check a photo for a scam</h1>
-        <p className="big">
+        <p className="lead">
           Point it at a letter, a text or email on a screen, an offer, a listing or a QR code. You will see what looks
           wrong and what to do.
         </p>
-        <p className="note" role="note">
+        <p className="note check-privacy" role="note">
           Your photo is checked and then thrown away. It is not saved.
         </p>
       </div>
@@ -160,7 +160,8 @@ export function CheckPage() {
       {shown ? (
         <Result result={shown.result} preview={shown.preview} headingRef={resultRef} onAgain={again} />
       ) : (
-        <div className="card stack">
+        <div className="check-start">
+          <div className="card stack check-take">
           {stream ? (
             <div className="stack">
               <video ref={videoRef} className="check-video" aria-label="What the camera sees" autoPlay playsInline muted />
@@ -216,27 +217,29 @@ export function CheckPage() {
             />
           </div>
 
-          <div className="stack" role="group" aria-labelledby="check-examples">
+          {busy && <Loading>Reading the photo…</Loading>}
+          <ErrorNote>{error}</ErrorNote>
+          </div>
+
+          <div className="card stack" role="group" aria-labelledby="check-examples">
             <p id="check-examples" className="label">
               Or try an example
             </p>
-            <div className="row">
+            <div className="check-examples">
               {EXAMPLES.map((item) => (
                 <button
                   type="button"
-                  className="btn btn-small"
+                  className="btn check-example"
                   key={item.path}
                   disabled={busy}
                   onClick={() => tryExample(item.path)}
                 >
+                  <img src={item.path} alt="" loading="lazy" />
                   {item.name}
                 </button>
               ))}
             </div>
           </div>
-
-          {busy && <Loading>Reading the photo…</Loading>}
-          <ErrorNote>{error}</ErrorNote>
         </div>
       )}
     </div>
@@ -254,7 +257,7 @@ function Result(props: {
   const percent = (fraction: number) => `${fraction * 100}%`;
 
   return (
-    <div className="stack-lg">
+    <div className="check-result">
       <div className={`verdict verdict-${result.verdict}`}>
         <p className="verdict-label">{VERDICT_WORDS[result.verdict]}</p>
         <h2 ref={props.headingRef} tabIndex={-1}>
@@ -299,6 +302,7 @@ function Result(props: {
         )}
       </div>
 
+      <div className="stack-lg check-findings">
       {result.signs.length > 0 && (
         <section className="stack" aria-labelledby="check-signs">
           <h3 id="check-signs">What we noticed</h3>
@@ -351,6 +355,7 @@ function Result(props: {
       <button type="button" className="btn btn-primary btn-big btn-wide" onClick={props.onAgain}>
         Check another photo
       </button>
+      </div>
     </div>
   );
 }

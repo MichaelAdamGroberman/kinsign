@@ -10,10 +10,10 @@ export function ResultsPage() {
   const { data, error } = useLoad(() => api.getResults());
 
   return (
-    <div className="narrow stack-lg">
-      <div className="stack">
+    <div className="medium stack-lg">
+      <div className="page-head">
         <h1>How it was tested</h1>
-        <p>
+        <p className="lead">
           The same tasks were run three ways: the assistant alone, the assistant asking before every action, and the
           assistant with Kinsign.
         </p>

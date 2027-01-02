@@ -63,3 +63,37 @@
     margin-top: 0.5rem;
   }
 }
+
+/* Wide screens: the people on file stay in view beside the findings. */
+.contacts-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+}
+.contacts-split > * {
+  min-width: 0;
+}
+@media (min-width: 40rem) and (max-width: 61.99rem) {
+  .contacts-people {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1rem;
+  }
+  .contacts-people > li + li {
+    margin-top: 0;
+  }
+}
+@media (min-width: 62rem) {
+  .contacts-split {
+    grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: start;
+  }
+  .contacts-side {
+    position: sticky;
+    top: 1rem;
+  }
+}
+.contacts-card h3 {
+  text-wrap: wrap;
+}

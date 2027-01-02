@@ -49,6 +49,72 @@
   border-style: dashed;
 }
 
+/* Start: the camera and the file chooser, with the examples beside them when
+   there is room. */
+.check-privacy {
+  width: fit-content;
+}
+.check-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.check-start > * {
+  min-width: 0;
+}
+.check-examples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.check-example {
+  flex-direction: column;
+  padding: 0.4rem 0.4rem 0.5rem;
+  gap: 0.4rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.check-example img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 8px;
+  background: var(--paper);
+}
+@media (min-width: 56rem) {
+  .check-start {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* Result: the verdict across the top, then the photo beside what was found. */
+.check-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: start;
+}
+.check-result > * {
+  min-width: 0;
+}
+@media (min-width: 56rem) {
+  .check-result {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 2.5rem;
+  }
+  .check-result > .verdict,
+  .check-result > .note {
+    grid-column: 1 / -1;
+  }
+  .check-result > .check-photo {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
 .check-photo {
   position: relative;
   width: fit-content;
@@ -60,6 +126,8 @@
   display: block;
   max-width: 100%;
   height: auto;
+  border-radius: var(--radius-small);
+  box-shadow: var(--shadow);
 }
 .check-boxes,
 .check-numbers {

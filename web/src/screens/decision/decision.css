@@ -39,4 +39,7 @@
   .decision-full {
     width: auto;
   }
+  .decision-actions > .btn-big {
+    flex: 1 1 14rem;
+  }
 }

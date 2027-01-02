@@ -14,14 +14,25 @@
   border-width: 3px;
 }
 .attack-examples {
-  border: 1px dashed var(--line);
-  border-radius: 10px;
-  padding: 0.8rem 1rem;
+  background: var(--paper);
+  border-radius: var(--radius-small);
+  padding: 0.9rem 1rem 1rem;
+}
+.attack-example-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.6rem;
+}
+.attack-example-list .btn {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 52px;
+  padding: 0.5rem 0.9rem;
 }
 
 .tally-figures {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: 1rem;
   margin: 0;
 }
@@ -36,8 +47,9 @@
   font-weight: 700;
 }
 .tally-number {
+  font-family: var(--display);
   font-size: 2.2rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -65,10 +77,18 @@
 .results-table th,
 .results-table td {
   border: 1px solid var(--soft-line);
-  padding: 0.5rem 0.7rem;
+  padding: 0.65rem 0.8rem;
   text-align: left;
   vertical-align: top;
 }
 .results-misses li {
   overflow-wrap: anywhere;
+}
+.results-table thead th {
+  background: var(--paper);
+}
+.results-table td:last-child,
+.results-table thead th:last-child {
+  background: var(--primary-soft);
+  font-weight: 700;
 }

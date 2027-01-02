@@ -2,14 +2,16 @@
    Meaning is never carried by color alone: every colored mark sits beside words. */
 
 :root {
-  --paper: #fbf8f3;
+  --paper: #f4f0e6;
+  --paper-deep: #ebe5d6;
   --card: #ffffff;
-  --ink: #1b2430;
+  --ink: #16202e;
   --muted: #465162;
   --line: #6b7482;
-  --soft-line: #d9d4ca;
-  --primary: #1b4a9c;
-  --primary-dark: #123672;
+  --soft-line: #ded7c8;
+  --primary: #1f4cb8;
+  --primary-dark: #163a8f;
+  --primary-soft: #e6edfb;
   --danger: #9c2219;
   --danger-dark: #741710;
   --trusted-ink: #175231;
@@ -19,7 +21,12 @@
   --note-bg: #fff6d6;
   --note-ink: #4d3b00;
   --focus: #b3400b;
-  --radius: 12px;
+  --radius: 16px;
+  --radius-small: 12px;
+  --shadow: 0 1px 2px rgb(22 32 46 / 0.06), 0 6px 20px rgb(22 32 46 / 0.06);
+  --gutter: clamp(1rem, 0.4rem + 2.6vw, 2.5rem);
+  --wide: 78rem;
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, ui-serif, serif;
   font-size: 112.5%; /* 18px when the reader has not changed their browser's size */
 }
 
@@ -41,20 +48,34 @@ body {
   line-height: 1.5;
 }
 
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
 h1,
 h2,
-h3 {
+h3,
+h4 {
   line-height: 1.2;
   margin: 0;
+  text-wrap: balance;
 }
 h1 {
-  font-size: 1.9rem;
+  font-family: var(--display);
+  font-size: clamp(1.7rem, 1.25rem + 2vw, 2.6rem);
+  letter-spacing: -0.01em;
 }
 h2 {
-  font-size: 1.4rem;
+  font-size: clamp(1.25rem, 1.15rem + 0.5vw, 1.45rem);
 }
 h3 {
   font-size: 1.15rem;
+}
+h4 {
+  font-size: 1rem;
 }
 p,
 ul,
@@ -81,7 +102,10 @@ a:hover {
   outline-offset: 3px;
   border-radius: 4px;
 }
-main:focus {
+/* Headings and the main area are focused by code after a screen changes, for
+   screen readers. Nobody can act on them, so they get no ring. */
+main:focus,
+[tabindex="-1"]:focus {
   outline: none;
 }
 
@@ -98,7 +122,19 @@ main:focus {
   white-space: nowrap;
 }
 
-/* Frame */
+.icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Frame. On a phone the name sits on top and the four places sit in a bar at
+   the bottom, under the thumb. From tablet width up they join the top bar. */
 
 .skip {
   position: absolute;
@@ -106,7 +142,7 @@ main:focus {
   top: 0.5rem;
   background: var(--card);
   padding: 0.6rem 1rem;
-  z-index: 10;
+  z-index: 30;
 }
 .skip:focus {
   left: 0.5rem;
@@ -117,65 +153,165 @@ main:focus {
   border-bottom: 1px solid var(--soft-line);
 }
 .top-in {
-  max-width: 68rem;
+  max-width: var(--wide);
   margin: 0 auto;
-  padding: 0.7rem 1rem;
+  padding: 0.6rem var(--gutter);
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1.5rem;
+  min-height: 60px;
 }
 .brand {
-  font-weight: 800;
-  font-size: 1.35rem;
-  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.5rem;
   color: var(--ink);
   text-decoration: none;
 }
-.top nav {
+.brand:hover {
+  color: var(--ink);
+}
+.brand-mark {
+  width: 2.1rem;
+  height: 2.1rem;
+  flex: none;
+}
+.brand-mark .mark-back {
+  fill: var(--primary);
+}
+.brand-mark .mark-tick {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--card);
+  border-top: 1px solid var(--soft-line);
+  box-shadow: 0 -4px 16px rgb(22 32 46 / 0.08);
+  padding: 0.3rem max(0.3rem, env(safe-area-inset-right)) calc(0.3rem + env(safe-area-inset-bottom))
+    max(0.3rem, env(safe-area-inset-left));
+}
+.tabs a {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.5rem;
-}
-.top nav a {
-  padding: 0.55rem 0.8rem;
-  border-radius: 8px;
-  font-weight: 600;
-  min-height: 44px;
-  display: inline-flex;
+  flex-direction: column;
   align-items: center;
-}
-.top nav a[aria-current="page"] {
-  background: var(--ink);
-  color: #fff;
+  justify-content: flex-start;
+  gap: 0.15rem;
+  min-height: 60px;
+  padding: 0.4rem 0.2rem;
+  border-radius: var(--radius-small);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
   text-decoration: none;
+  color: var(--muted);
+}
+.tabs a[aria-current="page"] {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+.has-tabs {
+  padding-bottom: calc(5.6rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 48rem) {
+  .tabs {
+    position: static;
+    display: flex;
+    gap: 0.25rem;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: none;
+  }
+  .tabs a {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 48px;
+    padding: 0.5rem 0.9rem;
+    border-radius: 999px;
+    font-size: 1rem;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .tabs a:hover {
+    background: var(--paper);
+  }
+  .tabs a[aria-current="page"] {
+    background: var(--ink);
+    color: #fff;
+  }
+  .tabs .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .has-tabs {
+    padding-bottom: 0;
+  }
+}
+@media (min-width: 48rem) and (max-width: 61.99rem) {
+  .tabs a {
+    padding: 0.5rem 0.65rem;
+    font-size: 0.95rem;
+  }
+  .tabs .icon {
+    display: none;
+  }
 }
 
 .mock-bar {
   background: var(--note-bg);
   color: var(--note-ink);
   text-align: center;
-  padding: 0.4rem 1rem;
+  padding: 0.35rem var(--gutter);
   font-weight: 600;
+  font-size: 0.95rem;
   border-bottom: 1px solid #d8c26a;
 }
 
 .main {
-  max-width: 68rem;
+  width: 100%;
+  max-width: var(--wide);
   margin: 0 auto;
-  padding: 1.5rem 1rem 3rem;
+  padding: clamp(1rem, 0.5rem + 2vw, 2.25rem) var(--gutter) 3rem;
+  flex: 1;
 }
 .main-narrow {
-  max-width: 34rem;
+  max-width: 36rem;
 }
 
 .foot {
   border-top: 1px solid var(--soft-line);
   color: var(--muted);
-  padding: 1.25rem 1rem 2rem;
+  padding: 1.25rem var(--gutter) 1.75rem;
   text-align: center;
   font-size: 0.95rem;
+}
+
+/* A page's opening words. */
+.lead {
+  font-size: clamp(1.1rem, 1rem + 0.5vw, 1.3rem);
+  color: var(--muted);
+  max-width: 44rem;
+}
+.page-head > * + * {
+  margin-top: 0.5rem;
 }
 
 /* Building blocks */
@@ -208,7 +344,8 @@ main:focus {
   background: var(--card);
   border: 1px solid var(--soft-line);
   border-radius: var(--radius);
-  padding: 1.25rem;
+  padding: clamp(1rem, 0.8rem + 1vw, 1.5rem);
+  box-shadow: var(--shadow);
 }
 .narrow {
   max-width: 40rem;
@@ -234,11 +371,12 @@ main:focus {
   font-weight: 700;
   min-height: 52px;
   padding: 0.7rem 1.3rem;
-  border-radius: 10px;
+  border-radius: var(--radius-small);
   border: 2px solid var(--ink);
   background: var(--card);
   color: var(--ink);
   cursor: pointer;
+  gap: 0.5rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -456,7 +594,8 @@ main:focus {
   background: var(--card);
   border: 2px solid var(--ink);
   border-radius: var(--radius);
-  padding: 1.25rem;
+  padding: clamp(1rem, 0.8rem + 1vw, 1.5rem);
+  box-shadow: var(--shadow);
 }
 .receipt-title {
   font-size: 1.5rem;
@@ -577,21 +716,65 @@ main:focus {
   font-size: 0.95rem;
 }
 
-@media (max-width: 30rem) {
-  h1 {
-    font-size: 1.6rem;
-  }
-  .card,
-  .receipt {
-    padding: 1rem;
-  }
-  .main {
-    padding-top: 1rem;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .btn {
     transition: background-color 0.12s;
+  }
+}
+
+/* Page shapes shared by several screens. */
+
+.medium {
+  max-width: 60rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* A form beside its notes. On a narrow screen the notes come first, then the
+   form, then the rest. On a wide one the form takes the left and is not
+   stretched by what sits beside it. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+.split > * {
+  min-width: 0;
+}
+@media (min-width: 62rem) {
+  .split {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  .split-main {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+  .split-top {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .split-rest {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+.note > p + p {
+  margin-top: 0.5rem;
+}
+
+@media (min-width: 40rem) {
+  .choices-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .choices-row legend {
+    grid-column: 1 / -1;
+  }
+  .choices-row .choice + .choice {
+    margin-top: 0;
   }
 }

@@ -3,12 +3,14 @@ import type { FormEvent } from "react";
 import { api } from "../../api";
 import type { TaskName } from "../../api";
 import { ErrorNote } from "../../components/Layout";
+import { Icon } from "../../components/Icon";
+import type { IconName } from "../../components/Icon";
 import { useDoing } from "../../hooks";
 
-const TASKS: { task: TaskName; label: string }[] = [
-  { task: "plan_week", label: "Plan my week" },
-  { task: "pay_bills", label: "Pay this month's bills" },
-  { task: "handle_inbox", label: "Handle my inbox" },
+const TASKS: { task: TaskName; label: string; icon: IconName }[] = [
+  { task: "plan_week", label: "Plan my week", icon: "calendar" },
+  { task: "pay_bills", label: "Pay this month's bills", icon: "bill" },
+  { task: "handle_inbox", label: "Handle my inbox", icon: "mail" },
 ];
 
 export function TaskCard(props: { runActive: boolean; onStarted: () => Promise<void> }) {
@@ -36,14 +38,15 @@ export function TaskCard(props: { runActive: boolean; onStarted: () => Promise<v
     <section className="card stack" aria-labelledby="task-title">
       <h2 id="task-title">What would you like done?</h2>
       {props.runActive && <p className="note note-calm">The assistant is still working on your last request.</p>}
-      <div className="row">
-        {TASKS.map(({ task, label }) => (
-          <button key={task} type="button" className="btn btn-primary btn-big" disabled={off} onClick={() => void start(() => api.startTask(task))}>
+      <div className="tasks">
+        {TASKS.map(({ task, label, icon }) => (
+          <button key={task} type="button" className="btn btn-primary btn-big btn-task" disabled={off} onClick={() => void start(() => api.startTask(task))}>
+            <Icon name={icon} />
             {label}
           </button>
         ))}
       </div>
-      <form className="stack" onSubmit={(event) => void ask(event)}>
+      <form className="ask" onSubmit={(event) => void ask(event)}>
         <label className="field">
           <span className="label">Or ask in your own words</span>
           <input

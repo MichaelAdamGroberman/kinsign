@@ -27,10 +27,10 @@ export function ContactCheckPage() {
   );
 
   return (
-    <div className="narrow stack-lg">
-      <div className="stack">
+    <div className="stack-lg">
+      <div className="page-head">
         <h1>Check who it’s from</h1>
-        <p>
+        <p className="lead">
           Scams often pretend to be someone you already know, by email, text or voicemail. This page compares each
           message with the addresses and numbers on file and says what does not add up.
         </p>
@@ -58,8 +58,8 @@ function Checked({ check }: { check: ContactCheck }) {
   const byId = new Map(check.items.map((item) => [item.id, item]));
 
   return (
-    <>
-      <section className="stack" aria-labelledby="often-title">
+    <div className="contacts-split">
+      <section className="stack contacts-side" aria-labelledby="often-title">
         <h2 id="often-title">People {check.owner_name.split(" ")[0]} talks to often</h2>
         {often.length > 0 ? <Contacts contacts={often} /> : <p>No one yet.</p>}
         {others.length > 0 && (
@@ -70,6 +70,7 @@ function Checked({ check }: { check: ContactCheck }) {
         )}
       </section>
 
+      <div className="stack-lg contacts-main">
       <section className="stack" aria-labelledby="patterns-title">
         <h2 id="patterns-title">Patterns across messages</h2>
         {check.patterns.length > 0 ? (
@@ -115,7 +116,8 @@ function Checked({ check }: { check: ContactCheck }) {
           </ul>
         )}
       </section>
-    </>
+      </div>
+    </div>
   );
 }
 

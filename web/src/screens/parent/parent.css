@@ -1,10 +1,9 @@
-/* The parent's home screen. Single column on a phone, no sideways scroll. */
+/* The parent's home screen. One column on a phone and a tablet. On a wide
+   screen the requests and the inbox take the wide column, and the account and
+   the week sit beside them. No sideways scroll at any width. */
 
 .parent {
   overflow-wrap: anywhere;
-}
-.parent .grid-2 > * {
-  min-width: 0;
 }
 .parent h4 {
   margin: 0 0 0.35rem;
@@ -16,13 +15,135 @@
   white-space: pre-wrap;
 }
 
+.dash {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+}
+.dash > * {
+  min-width: 0;
+}
+@media (min-width: 66rem) {
+  .dash {
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 23rem);
+    align-items: start;
+  }
+  .dash-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .dash-side {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .dash-inbox {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .dash-side .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.parent .grid-2 > * {
+  min-width: 0;
+}
+@media (min-width: 40rem) and (max-width: 65.99rem) {
+  .parent .grid-2 {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+/* The three ready-made requests: big tiles, side by side when there is room. */
+.tasks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.tasks .btn-task {
+  justify-content: flex-start;
+  text-align: left;
+  gap: 0.75rem;
+  min-height: 72px;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius);
+}
+.tasks .btn-task .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+@media (min-width: 40rem) {
+  .tasks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tasks .btn-task {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    min-height: 7.5rem;
+  }
+}
+
+.ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: end;
+}
+@media (min-width: 40rem) {
+  .ask {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ask .btn {
+    min-width: 7rem;
+  }
+}
+
+/* The account: the one dark panel on the page. */
+.account {
+  background: var(--ink);
+  color: #fff;
+  border-radius: var(--radius);
+  padding: clamp(1rem, 0.8rem + 1vw, 1.5rem);
+  box-shadow: var(--shadow);
+}
+.account h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #cfd6e2;
+}
+.account-balance {
+  font-family: var(--display);
+  font-size: clamp(1.7rem, 1.4rem + 1vw, 2.1rem);
+  font-weight: 700;
+  margin-top: 0.35rem;
+}
+.account-note {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.1rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid #8f9bb0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #e6eaf1;
+}
+.account-rule {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid #3a4658;
+  color: #e6eaf1;
+}
+
 .parent .entry,
 .parent .feed-item {
-  padding: 0.75rem 0;
+  padding: 0.8rem 0;
   border-top: 1px solid var(--soft-line);
 }
 .parent .feed {
   margin: 0;
+  list-style: none;
+  padding: 0;
 }
 .parent .feed-item > * + *,
 .parent .entry > * + * {
@@ -32,8 +153,50 @@
   font-weight: 700;
 }
 
+/* One message: what kind, who from, and a button to read it. */
+.msg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem 0.8rem;
+  align-items: center;
+}
+.msg-kind {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--muted);
+}
+.msg-text > * + * {
+  margin-top: 0.15rem;
+}
+.msg-read {
+  min-width: 4.5rem;
+}
+@media (min-width: 34rem) {
+  .msg {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .msg-kind {
+    display: inline-flex;
+  }
+  .msg-read {
+    min-width: 5.5rem;
+  }
+}
+
+.parent h3 + h4 {
+  margin-top: 0.75rem;
+}
+.parent .plain-list + h4 {
+  margin-top: 1.25rem;
+}
+
 @media (max-width: 30rem) {
-  .parent .btn:not(.btn-quiet) {
+  .parent .btn:not(.btn-quiet):not(.btn-small) {
     width: 100%;
   }
 }
