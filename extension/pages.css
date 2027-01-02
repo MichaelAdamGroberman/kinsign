@@ -1,0 +1,20 @@
+body { font: 400 19px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: #141414; background: #fff; margin: 0; padding: 28px; }
+main { max-width: 640px; margin: 0 auto; }
+body.popup { width: 380px; padding: 18px; }
+h1 { font-size: 28px; line-height: 1.25; margin: 0 0 12px; }
+body.popup h1 { font-size: 22px; }
+h2 { font-size: 21px; margin: 18px 0 6px; }
+label { display: block; font-weight: 700; margin: 22px 0 4px; }
+.hint { color: #4a4641; margin: 0 0 6px; }
+input, textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 10px 12px;
+  border: 3px solid #55504a; border-radius: 8px; }
+button { font: inherit; font-weight: 700; min-height: 52px; padding: 10px 24px; border-radius: 10px;
+  border: 3px solid #0a4d8c; background: #0a4d8c; color: #fff; cursor: pointer; margin-top: 18px; }
+:focus-visible { outline: 5px solid #ffb000; outline-offset: 2px; }
+.words { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 190px; overflow-y: auto;
+  background: #f3f1ee; border: 2px solid #55504a; border-radius: 8px; padding: 8px 10px; }
+body.popup h2 { font-size: 19px; }
+#preview { width: 100%; }
+button:disabled { opacity: 0.6; cursor: default; }
+li { margin-top: 6px; overflow-wrap: anywhere; }

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Kinsign Guard settings</title><link rel="stylesheet" href="pages.css"></head>
+<body>
+<main>
+  <h1>Kinsign Guard settings</h1>
+  <form id="form">
+    <label for="token">Pairing code</label>
+    <p class="hint">The helper prints this when it starts. Copy it and paste it here.</p>
+    <input id="token" type="password" autocomplete="off" spellcheck="false">
+    <label for="port">Helper port</label>
+    <p class="hint">Leave this as 8377 unless you started the helper with another number.</p>
+    <input id="port" type="number" min="1" max="65535" required>
+    <label for="trusted">Your own sites</label>
+    <p class="hint">Sites you really use, such as your bank. One on each line, for example mybank.example.
+      Addresses that look like these are treated as copies.</p>
+    <textarea id="trusted" rows="6" spellcheck="false"></textarea>
+    <button type="submit">Save</button>
+  </form>
+  <p id="state" role="status"></p>
+</main>
+<script src="options.js"></script>
+</body>
+</html>

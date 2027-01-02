@@ -20,6 +20,9 @@ dev = ["httpx>=0.29", "pytest>=9"]
 [tool.setuptools]
 packages = ["kinsign"]
 
+[tool.setuptools.package-data]
+kinsign = ["guard_demo/*.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = [".", "tests"]

@@ -32,6 +32,19 @@ decides, and Gemini can only add a note. Try it with made-up messages:
 [docs/CONTACT_CHECK.md](docs/CONTACT_CHECK.md) explains every flag, how to check
 your own messages, and the limits.
 
+## Guard
+
+A helper that stays running on your own computer, with a Chrome extension. It
+steps in before you type a password into a copy of a site, open a disguised link,
+install a remote-control program or paste a command a page told you to run. It can
+also watch Mac Messages. Code decides, and nothing leaves the computer unless you
+turn Gemini on. Try it with made-up pages:
+
+    python -m kinsign.guard --demo
+
+[docs/GUARD.md](docs/GUARD.md) explains every sign, what is promised about privacy
+and how each promise is tested, and the limits.
+
 ## Run the tests
 
     pip install -e ".[dev]"

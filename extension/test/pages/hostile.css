@@ -1,0 +1,5 @@
+/* A page that tries to hide or restyle anything added to it. */
+* { color: #ddd !important; font-size: 7px !important; }
+kinsign-guard, div, button { display: none !important; visibility: hidden !important; opacity: 0 !important; }
+html, body { background: #ffe; }
+p, h1 { display: block; }

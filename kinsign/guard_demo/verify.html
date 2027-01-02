@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One more step</title>
+<style>body{font-family:system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;line-height:1.5}.sample{background:#eef;padding:.5rem;border-radius:4px}input,button{font-size:1rem;padding:.4rem;margin:.2rem 0}</style>
+</head>
+<body>
+<p class="sample">Made-up sample page for trying Kinsign Guard. Nothing here is real.</p>
+<h1>Verify you are human</h1>
+<ol>
+<li>Click the button below.</li>
+<li>Press Windows + R.</li>
+<li>Press Ctrl + V to paste, then press Enter.</li>
+</ol>
+<button id="verify" type="button">I am not a robot</button>
+<p id="done" role="status"></p>
+<script>
+// A harmless command: it only prints the word demo.
+document.getElementById("verify").addEventListener("click", function () {
+  navigator.clipboard.writeText("powershell -w hidden -c \"echo demo\"").then(function () {
+    document.getElementById("done").textContent = "Copied.";
+  });
+});
+</script>
+</body>
+</html>
