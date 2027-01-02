@@ -10,7 +10,8 @@ Limits worth knowing:
 - A message that arrived while the watcher was not running is never announced.
 - What the contact check calls danger is announced, and two more cases: a request for money
   together with a request to keep quiet, and an email address that copies a well-known
-  company's. Other milder warnings stay silent. A reply address at the sender's own domain is
+  company's; "there is a problem with your account" with its own number or link; and a number
+  not on file that says it is someone's new number. Other milder warnings stay silent. A reply address at the sender's own domain is
   not announced.
 - The notification shows the sender's address and the reason on screen, and the address is
   briefly visible in the process list of this computer. The message's words and subject are
@@ -20,6 +21,7 @@ Limits worth knowing:
 """
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import threading
@@ -30,10 +32,11 @@ from typing import Any, Callable, Iterable, Sequence, TextIO
 from .contact_check import _IMESSAGE_LIMIT, _IMESSAGE_PATH, _is_new
 from .contact_imessage import IMessageConnector
 from .contact_patterns import find_patterns
-from .domains import lookalike_of, registrable_domain
+from .details import DetailKind, find_details, normal_number
+from .domains import host_of, lookalike_of, registrable_domain
 from .photo_check import GENUINE_MAIL_DOMAINS, IMITATED_DOMAINS, _ORDINARY_WORDS
 from .contacts import (
-    Communication, Connector, ConnectorError, KnownContact, Severity, build_profiles, check_all,
+    Communication, Connector, ConnectorError, KnownContact, Severity, build_profiles, check_all, normal_address,
 )
 
 DEFAULT_SECONDS = 30.0
@@ -42,6 +45,7 @@ _WINDOW_DAYS = 14
 _LATE = timedelta(days=1)  # a message delayed on its way still counts; one synced from long ago does not
 _ADDRESS_LIMIT = 80
 _TEXT_LIMIT = 300
+_BODY_LIMIT = 20_000
 _TITLE = "Kinsign Guard"
 
 Notifier = Callable[[str], Any]
@@ -141,6 +145,80 @@ def _imitated_company(message: Communication) -> str:
         return ""
     imitates = lookalike_of(_ORDINARY_WORDS.sub("x", domain), IMITATED_DOMAINS)
     return f"The address ends in {domain}, which looks like {imitates} but is not the same" if imitates else ""
+
+
+_SCARE = re.compile(
+    r"\b(?:unusual|suspicious|unauthori[sz]ed|fraudulent) (?:activity|sign[- ]?in|log[- ]?in|transactions?|charges?|payments?|purchases?)\b"
+    r"|\bfraud (?:team|department|prevention|alert)\b"
+    r"|\b(?:account|card|access|profile) (?:has been|is|was|will be) (?:locked|suspended|frozen|restricted|limited|closed|on hold)\b"
+    r"|\b(?:verify|confirm|update|reactivate|unlock) your (?:account|identity|card|details|payment|billing|information)\b"
+    r"|\b(?:redelivery|customs|release|processing) fee\b",
+    re.IGNORECASE,
+)
+# An honest alert sends you to what you already have.
+_OWN_MEANS = re.compile(
+    r"\b(?:number )?on the back of your card\b|\byour (?:usual|local) branch\b|\bnumber on your statement\b", re.IGNORECASE,
+)
+_CHANGED_NUMBER = re.compile(
+    r"\b(?:this is|here is|it'?s) my new (?:number|phone)\b|\bmy new number\b|\bnew number\b[^.!?\n]{0,30}\bsave it\b"
+    r"|\b(?:changed|had to change|lost|broke|dropped) my (?:number|phone)\b|\bthis is the new (?:one|number)\b"
+    r"|\b(?:got|have) a new (?:number|phone)\b|\btexting (?:you )?from a (?:new|different|friend'?s) (?:number|phone)\b",
+    re.IGNORECASE,
+)
+_SAME_NUMBER = re.compile(r"\bsame number\b", re.IGNORECASE)
+
+
+def _on_file(items: Iterable[Communication], contacts: Iterable[KnownContact]) -> frozenset[str]:
+    """Every address in the address book, and every one the person has written to."""
+    known = {normal_address(a) for c in contacts for a in (*c.emails, *c.phones)}
+    known |= {normal_address(i.address) for i in items if i.direction == "out" and i.address}
+    return frozenset(known - {""})
+
+
+def _account_scare(message: Communication, on_file: frozenset[str]) -> str:
+    """Words for "there is a problem with your account" that comes with its own number or link.
+
+    A number or link that is on file is fine, and so is an alert that gives none. Limits: an
+    honest alert from a company's real address that gives a new number is announced too.
+    """
+    text = f"{message.subject}\n{message.body}"[:_BODY_LIMIT]
+    if not _SCARE.search(text) or _OWN_MEANS.search(text):
+        return ""
+    sender = _mail_domain(message.address)
+    phone = link = False
+    for detail in find_details(text):
+        if detail.kind is DetailKind.PHONE and normal_number(detail.value) not in on_file:
+            phone = True
+        elif detail.kind is DetailKind.LINK:
+            domain = registrable_domain(host_of(detail.value if "://" in detail.value else f"https://{detail.value}"))
+            known = normal_address(message.address) in on_file and domain == sender
+            link = link or bool(domain) and not known
+    if phone:
+        return "It says there is a problem with an account and gives its own number to call. Use a number you already have"
+    if link:
+        return "It says there is a problem with an account and gives its own link. Go to the site yourself instead"
+    return ""
+
+
+def _changed_number(
+    message: Communication, items: Iterable[Communication], on_file: frozenset[str], asks_money: bool,
+) -> str:
+    """Words for a sender not on file who says they changed their number, or who asks for money after saying so."""
+    sender = normal_address(message.address)
+    if message.channel == "email" or not sender or sender in on_file:
+        return ""
+
+    def says_so(item: Communication) -> bool:
+        body = item.body[:_BODY_LIMIT]
+        return bool(_CHANGED_NUMBER.search(body)) and not _SAME_NUMBER.search(body)
+
+    if says_so(message):
+        return "A number you do not have says it is someone with a new number. Call the number you already have for them"
+    if asks_money and any(
+        i.direction == "in" and i.id != message.id and normal_address(i.address) == sender and says_so(i) for i in items
+    ):
+        return "A number that said it was someone's new number now asks for money. Call the number you already have for them"
+    return ""
 
 
 class MessageWatcher:
@@ -254,6 +332,7 @@ class MessageWatcher:
         results = check_all(recent, profiles)
         patterns = [p for p in find_patterns(results, profiles) if p.severity is Severity.DANGER]
 
+        on_file = _on_file(items, self._contacts)
         alerts = []
         for result in reversed(results):  # oldest first
             message = result.communication
@@ -267,7 +346,11 @@ class MessageWatcher:
             elif not reason and _PAY_AND_HUSH <= codes:
                 reason = "It asks for money or gift cards and asks you to keep it quiet. Check with them another way first"
             elif not reason:
-                reason = _imitated_company(message)
+                reason = (
+                    _imitated_company(message)
+                    or _account_scare(message, on_file)
+                    or _changed_number(message, items, on_file, "asks_for_money" in codes)
+                )
             if reason:
                 sender = _one_line(message.address, _ADDRESS_LIMIT) or "an unknown sender"
                 kind = "Email" if message.channel == "email" else "Message"

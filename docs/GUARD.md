@@ -174,8 +174,11 @@ Mail and Messages are judged together, so a person known from one is known in th
 other. It shows one notification for each new incoming message that is at danger
 level, or that completes a danger pattern. It also announces a request for money
 or gift cards that comes with a request to keep quiet, even from an address you
-know, because that is what a taken-over account sends, and an email whose address
-copies a well-known company's. The notification gives the sender's
+know, because that is what a taken-over account sends; an email whose address
+copies a well-known company's; a message that says there is a problem with an
+account and gives its own phone number or link, unless that number is one you
+have on file; and a text from a number you do not have that says it is someone's
+new number, and any request for money that follows it. The notification gives the sender's
 address and the reason, never the words or the subject. Mail that was already
 there when the helper started is not announced, and neither is mail that arrived
 more than a day before that.
@@ -191,15 +194,17 @@ badly written one. Nothing here detects text written by AI.
 
 ### Limits
 
-- **Some scams get no notification.** Among them: a "new number" story that does
-  not claim a name or use words such as "my new number"; a message that gives its
-  own number to call and imitates nobody in your contacts, such as a "bank fraud
-  team" text from a company you have not saved; and a first message from a company
-  that is not one of the well-known names the guard compares with.
-- **Some honest mail is announced.** A message from a known contact whose reply
-  address is at another domain is marked dangerous ("reply to me at work"). So is
-  an honest request for money that also asks you to keep quiet, such as a
-  surprise present.
+- **Some scams get no notification.** Among them: an account warning that gives
+  no number or link of its own and simply waits for you to reply; a "new number"
+  story worded in a way the rules do not know; a first message from a company that
+  is not one of the well-known names the guard compares with; and a taken-over
+  account that asks for something other than money, a code or secrecy.
+- **Some honest messages are announced.** A message from a known contact whose
+  reply address is at another domain ("reply to me at work"). An honest request
+  for money that also asks you to keep quiet, such as a surprise present. A real
+  alert from a company that gives a phone number or link you do not have on file.
+  A friend not in your address book who really has changed their number. In each
+  case the advice is the same and harmless: check using what you already have.
 - A reply address at the sender's own domain (billing@, no-reply@) is not
   announced.
 - A file over 10 MB is skipped, and only the first 200,000 bytes of a message are

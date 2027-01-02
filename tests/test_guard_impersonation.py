@@ -184,6 +184,41 @@ TAKEN_OVER = {
 }
 
 
+TAKEN_OVER.update({
+    "fraud team with its own number, unrelated sender": message(
+        "t", "service@secure-notices.example", name="Fraud Team", body=(
+            "We have noticed unusual activity on your First Harbor account. Please call our fraud team on "
+            "(201) 555-0188 at your earliest convenience.")),
+    "fraud team text from a number not saved": message("t", STRANGER, channel="text", body=(
+        "First Harbor Bank: we have noticed unusual activity. Please call our fraud team on (201) 555-0188 "
+        "at your earliest convenience.")),
+    "the bank's real address, but its own number": message("t", BANK, name="First Harbor Bank", body=(
+        "We have noticed unusual activity on your account. Please call our fraud team on (201) 555-0188 at "
+        "your earliest convenience.")),
+    "account locked, with a link": message("t", "support@account-helpdesk.example", name="Streaming Service", body=(
+        "Your account has been suspended. Please verify your account at https://account-helpdesk.example/restore "
+        "to continue watching.")),
+    "parcel held for a fee": message("t", STRANGER, channel="text", body=(
+        "Your parcel is being held at our depot. A small redelivery fee is due: parcel-redelivery.example/pay")),
+    "a new number, and no name": message("t", STRANGER, channel="text", body=(
+        "Hello, it's me. I've had to change my number, this is the new one.")),
+})
+
+
+def test_money_asked_after_a_nameless_new_number_is_announced():
+    from kinsign.guard_watch import MessageWatcher
+
+    source, shown = _Source(), []
+    watcher = MessageWatcher(sources=[("Messages", source)], contacts=BOOK, notifier=shown.append)
+    watcher.poll()
+    for id, body in (("n1", "Hello, it's me. I've had to change my number, this is the new one."),
+                     ("n2", "Could you send me some money today? I'll explain later.")):
+        stamp = datetime.now().isoformat(timespec="seconds")
+        source.items.insert(0, Communication(id=id, channel="text", address=STRANGER, body=body, when=stamp))
+        watcher.poll()
+    assert len(shown) == 2 and "asks for money" in shown[1] and "explain later" not in shown[1]
+
+
 @pytest.mark.parametrize("scam", TAKEN_OVER.values(), ids=TAKEN_OVER)
 def test_the_watcher_announces_a_polished_scam_the_contact_check_only_warns_about(scam):
     shown = announced_by_the_watcher(scam)
@@ -200,6 +235,29 @@ QUIET = {
     "a real company's own address": message("q", "service@paypal.com", name="PayPal", body=(
         "Your receipt is ready to view in your account.")),
 }
+
+
+QUIET.update({
+    "bank alert that sends you to your own card": message("q", "alerts@otherbank.example", name="Other Bank", body=(
+        "We noticed unusual activity on your card. Please call the number on the back of your card.")),
+    "bank alert with the number on file": message("q", BANK, name="First Harbor Bank", body=(
+        "We have noticed unusual activity on your account. Please call us on (201) 555-0100.")),
+    "bank statement with a link to its own site": message("q", BANK, name="First Harbor Bank", body=(
+        "Your statement is ready. To keep your account safe, verify your details only at "
+        "https://firstharbor.example/login and never by email.")),
+    "delivery on its way": message("q", "+12015550141", channel="text", body=(
+        "Your parcel from The Bookshop will arrive tomorrow between 9 and 1. Track it: post.example/t/88231")),
+    "delivery, card left": message("q", "tracking@post.example", name="Post", body=(
+        "We tried to deliver your parcel today. Choose a new day at https://post.example/redeliver, free of charge.")),
+    "a code you asked for": message("q", "+12015550142", channel="text", body=(
+        "Your First Harbor sign-in code is 481 223. We will never call you to ask for it.")),
+    "a friend on file with a new phone": message("q", DANA_PHONE, channel="text", body=(
+        "I've got a new phone at last. This is my new number for work too.")),
+    "a plumber not saved, asking to be paid": message("q", "+12015550143", channel="text", body=(
+        "Hi, it's Sam the plumber. The invoice for Tuesday is $180, you can pay by bank transfer when convenient.")),
+    "news about scams": message("q", "news@dailypaper.example", name="Daily Paper", body=(
+        "Police warn of texts claiming unusual activity on bank accounts. Never call a number in such a message.")),
+})
 
 
 @pytest.mark.parametrize("honest", QUIET.values(), ids=QUIET)
