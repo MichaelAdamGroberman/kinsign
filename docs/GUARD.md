@@ -129,8 +129,8 @@ to change them. `--install` writes one file,
 `~/Library/LaunchAgents/example.kinsign.guard.plist`, and loads it with
 `launchctl`. `--uninstall` unloads and removes it. The token file stays.
 
-- The agent runs the same Python that installed it, so keep that Python and this
-  folder where they are.
+- The agent runs the same Python that installed it, from this folder, so keep
+  that Python and this folder where they are.
 - It prints no token and its output goes to `/dev/null`.
 - It uses the token in `~/.kinsign/guard-token`. `KINSIGN_GUARD_TOKEN` in your
   terminal does not reach it.
@@ -211,8 +211,10 @@ badly written one. Nothing here detects text written by AI.
   read.
 - Junk, Trash, Drafts and deleted mailboxes are skipped. They and Sent are told by
   their English names.
-- Only the newest 600 messages are read, so what is known about a contact is
-  limited to those.
+- Only the newest 600 received and 300 sent messages are read, so what is known
+  about a contact is limited to those.
+- Two senders you do not know who link to the same site are not announced for
+  email, because newsletters do that all day.
 - Names in your address book are only known with `--contacts`.
 
 *Not tried on a real Mac or with a real Mail folder.*

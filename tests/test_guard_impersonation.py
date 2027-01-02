@@ -268,3 +268,21 @@ def test_the_watcher_stays_quiet_about_an_honest_one(honest):
 def test_a_reply_address_at_another_company_is_still_announced():
     scam, _ = SCAMS["supplier with another reply address"]
     assert len(announced_by_the_watcher(scam)) == 1
+
+
+def test_two_newsletters_that_link_to_the_same_site_are_not_announced():
+    """Found on a real mailbox: this pattern fired on 52 of 200 messages, all of them bulk email."""
+    from kinsign.guard_watch import MessageWatcher
+
+    source, shown = _Source(), []
+    watcher = MessageWatcher(sources=[("Mail", source)], contacts=BOOK, notifier=shown.append)
+    watcher.poll()
+    stamp = datetime.now().isoformat(timespec="seconds")
+    for id, sender, reply in (("w1", "news@shop-one.example", "bounce@mailer.example"),
+                              ("w2", "offers@shop-two.example", "bounce@mailer.example")):
+        source.items.insert(0, Communication(
+            id=id, channel="email", address=sender, reply_to=reply, when=stamp, subject="This week",
+            body="This week's offers are here. Manage your preferences at https://mailer.example/prefs",
+        ))
+    watcher.poll()
+    assert shown == []

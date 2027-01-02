@@ -338,7 +338,12 @@ class MessageWatcher:
             message = result.communication
             if message.id not in new:
                 continue
-            reason = next((p.reason for p in patterns if message.id in p.item_ids), "")
+            # Newsletters from different senders link to the same sites all day, so for email that
+            # pattern says nothing. On a real mailbox it made 52 false alarms in 200 messages.
+            reason = next(
+                (p.reason for p in patterns if message.id in p.item_ids
+                 and not (p.code == "shared_callback" and message.channel == "email")), "",
+            )
             danger = [f for f in result.flags if f.severity is Severity.DANGER and not _same_company_reply(f, message)]
             codes = {f.code for f in result.flags}
             if danger:

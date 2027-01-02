@@ -34,6 +34,9 @@ def run_launchctl(command: Sequence[str]) -> int:
         return 1
 
 
+_CODE = str(Path(__file__).resolve().parent.parent)  # the folder that holds the kinsign package
+
+
 def plist_path(home: Path) -> Path:
     return home / "Library" / "LaunchAgents" / f"{LABEL}.plist"
 
@@ -43,6 +46,10 @@ def agent(arguments: Sequence[str]) -> dict[str, Any]:
     return {
         "Label": LABEL,
         "ProgramArguments": [sys.executable, "-m", "kinsign.guard", *arguments],
+        # launchd starts in "/", and Python 3.13 skips an editable install's hidden .pth file on a
+        # Mac, so without these the agent cannot find this package and restarts for ever.
+        "WorkingDirectory": _CODE,
+        "EnvironmentVariables": {"PYTHONPATH": _CODE},
         "RunAtLoad": True,
         "KeepAlive": True,
         "ProcessType": "Background",

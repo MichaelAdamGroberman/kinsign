@@ -347,3 +347,43 @@ def test_watching_mail_writes_nothing_connects_nowhere_and_prints_no_message(tmp
     assert found == [] and len(shown) == 1
     assert MARKER not in shown[0] + said + done.stderr
     assert list((tmp_path / "work").iterdir()) == []
+
+
+# --- a big store, and sent mail's own share ------------------------------------------
+
+
+def test_sent_mail_keeps_its_own_share_next_to_a_busy_inbox(store):
+    store.add("Sent Messages.mbox", number="<sent@x.example>", body="An older note I sent.")
+    for k in range(5):
+        store.add(number=f"<in{k}@x.example>", body=f"Newer received note {k}.")
+    items = read(store, limit=2, sent_limit=1)
+    assert sorted(i.direction for i in items) == ["in", "in", "out"]
+
+
+def test_a_folder_is_looked_through_again_only_when_it_has_changed(store, monkeypatch):
+    store.add(number="<a@x.example>", body="First note.")
+    connector = AppleMailConnector(str(store.root), tz=timezone.utc)
+    assert len(list(connector.read())) == 1
+
+    looked = []
+    real = os.scandir
+    monkeypatch.setattr(guard_mail.os, "scandir", lambda path: looked.append(str(path)) or real(path))
+    assert len(list(connector.read())) == 1
+    assert [p for p in looked if p != str(store.root)] == []  # nothing changed, so no folder was listed again
+
+    new = store.add(number="<b@x.example>", body="Second note.")
+    later = os.stat(new.parent).st_mtime_ns + 5_000_000_000
+    os.utime(new.parent, ns=(later, later))
+    looked.clear()
+    assert len(list(connector.read())) == 2
+    assert [p for p in looked if p != str(store.root)] == [str(new.parent)]
+
+
+def test_a_mailbox_that_has_gone_is_forgotten(store):
+    import shutil
+
+    path = store.add("Archive.mbox", number="<c@x.example>", body="Kept for a while.")
+    connector = AppleMailConnector(str(store.root), tz=timezone.utc)
+    assert len(list(connector.read())) == 1
+    shutil.rmtree(path.parents[3])
+    assert list(connector.read()) == []

@@ -2,6 +2,7 @@
 import io
 import plistlib
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -29,6 +30,9 @@ def run(argv, tmp_path, runner=None, platform="darwin", env=None):
     return status, out.getvalue(), runner, served
 
 
+CODE = str(Path(guard_install.__file__).resolve().parent.parent)  # where the package is, so the agent finds it
+
+
 def plist(tmp_path):
     return tmp_path / "Library" / "LaunchAgents" / f"{LABEL}.plist"
 
@@ -44,6 +48,8 @@ def test_install_writes_the_agent_and_loads_it(tmp_path):
     assert plistlib.loads(plist(tmp_path).read_bytes()) == {
         "Label": LABEL,
         "ProgramArguments": [sys.executable, "-m", "kinsign.guard", "--port", "8377", "--no-token-print"],
+        "WorkingDirectory": CODE,
+        "EnvironmentVariables": {"PYTHONPATH": CODE},
         "RunAtLoad": True,
         "KeepAlive": True,
         "ProcessType": "Background",

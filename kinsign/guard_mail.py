@@ -13,7 +13,7 @@ Limits worth knowing:
 - Junk, Trash, Drafts and deleted mailboxes are skipped. They are told by their English names,
   so a folder named in another language is read, and another language's Sent folder is taken
   for received mail.
-- Only the newest messages are read, up to the limit. Older ones are not part of what is known
+- Only the newest messages are read: up to the limit of received ones, and 300 sent ones. Older ones are not part of what is known
   about a contact.
 - A message that cannot be parsed is skipped without a word.
 """
@@ -22,7 +22,7 @@ from __future__ import annotations
 import hashlib
 import os
 import stat
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import tzinfo
 from email.parser import BytesHeaderParser
 from typing import Iterator
@@ -73,9 +73,11 @@ def message_of(data: bytes) -> bytes | None:
 @dataclass
 class AppleMailConnector:
     root: str = MAIL_ROOT
-    limit: int = 600
+    limit: int = 600  # of received messages
     tz: tzinfo | None = None  # None means this machine's local time
     name: str = "apple_mail"
+    sent_limit: int = 300
+    _seen: dict = field(default_factory=dict, repr=False, compare=False)
 
     def read(self) -> Iterator[Communication]:
         """Messages, newest file first. A copy of one message in a second mailbox is left out."""
@@ -109,7 +111,11 @@ class AppleMailConnector:
         yield from kept.values()
 
     def _files(self) -> list[tuple[str, str]]:
-        """(path, direction) of the newest message files. Links are never followed."""
+        """(path, direction) of the newest message files. Links are never followed.
+
+        Received and sent mail each have their own share, or a busy inbox would leave no sent
+        mail and nobody would count as written to.
+        """
         root = os.path.expanduser(self.root)
         with os.scandir(root) as entries:
             versions = [e.path for e in entries if e.name.startswith("V") and e.is_dir(follow_symlinks=False)]
@@ -117,30 +123,59 @@ class AppleMailConnector:
             raise OSError("no mail store")
 
         errors: list[OSError] = []
-        files: list[tuple[int, str, str]] = []
-        for version in versions:
-            for folder, _, names in os.walk(version, onerror=errors.append, followlinks=False):
-                parts = tuple(os.path.relpath(folder, root).split(os.sep))
-                if parts[-1] != "Messages":
-                    continue
-                direction = mailbox_direction(parts)
-                if not direction:
-                    continue
-                for name in names:
-                    if not name.endswith(".emlx"):
-                        continue
-                    path = os.path.join(folder, name)
-                    try:
-                        facts = os.lstat(path)
-                    except OSError as error:
-                        errors.append(error)
-                        continue
-                    if stat.S_ISREG(facts.st_mode):
-                        files.append((facts.st_mtime_ns, path, direction))
-        if errors and not files:
+        files: dict[str, list[tuple[int, str]]] = {"in": [], "out": []}
+        visited: set[str] = set()
+        waiting = list(versions)
+        while waiting:
+            folder = waiting.pop()
+            visited.add(folder)
+            parts = tuple(os.path.relpath(folder, root).split(os.sep))
+            direction = mailbox_direction(parts) if parts[-1] == "Messages" else ""
+            try:
+                folders, found = self._listing(folder, bool(direction))
+            except OSError as error:
+                errors.append(error)
+                continue
+            waiting.extend(folders)
+            if direction:
+                files[direction].extend(found)
+        for folder in set(self._seen) - visited:  # a mailbox that has gone
+            del self._seen[folder]
+        if errors and not files["in"] and not files["out"]:
             raise errors[0]
-        files.sort(reverse=True)
-        return [(path, direction) for _, path, direction in files[: max(0, self.limit)]]
+        chosen: list[tuple[int, str, str]] = []
+        for direction, share in (("in", self.limit), ("out", self.sent_limit)):
+            newest = sorted(files[direction], reverse=True)[: max(0, share)]
+            chosen.extend((when, path, direction) for when, path in newest)
+        chosen.sort(reverse=True)
+        return [(path, direction) for _, path, direction in chosen]
+
+    def _listing(self, folder: str, wanted: bool) -> tuple[list[str], list[tuple[int, str]]]:
+        """The folders and message files inside one folder, looked at again only when it has changed.
+
+        A big mail store has hundreds of thousands of files, so each is looked at once, not at
+        every read. A new, moved or deleted file changes its folder's own time, which is what is
+        compared. Limit: a file changed in place keeps its old time here, which only affects order.
+        """
+        changed = os.lstat(folder).st_mtime_ns
+        known = self._seen.get(folder)
+        if known is not None and known[0] == changed:
+            return known[1], known[2]
+        folders: list[str] = []
+        found: list[tuple[int, str]] = []
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                try:
+                    if entry.is_dir(follow_symlinks=False):
+                        folders.append(entry.path)
+                    elif wanted and entry.name.endswith(".emlx"):
+                        facts = entry.stat(follow_symlinks=False)
+                        if stat.S_ISREG(facts.st_mode):
+                            found.append((facts.st_mtime_ns, entry.path))
+                except OSError:
+                    continue
+        self._seen[folder] = (changed, folders, found)
+        return folders, found
 
     def _parse(self, raw: bytes, path: str, direction: str) -> tuple[str, Communication]:
         item = parse_email(raw, "", direction, self.tz)
